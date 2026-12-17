@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db";
@@ -25,6 +25,10 @@ type SessionResult =
 
 /** Verifies the session JWT and loads the profile. Deduplicated per request. */
 export const getSession = cache(async (): Promise<SessionResult> => {
+  // Everything below is per-request I/O: getClaims() checks the token expiry with
+  // Date.now(), which Cache Components rejects during prerendering. io() suspends
+  // there and resolves immediately during a real request.
+  await io();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
