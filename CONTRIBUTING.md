@@ -46,7 +46,8 @@ This runs exactly what CI runs. Fill in the PR template, including how to test t
 ## Auth and permissions
 
 - `proxy.ts` only refreshes the session and redirects signed-out visitors. It is not a security boundary.
-- **Pages:** start with `const { user, allowed } = await checkPageAccess("modul", "view")` and render `<AccessDenied />` when `!allowed`.
+- **Pages stay synchronous** so navigation is instant (Cache Components): render the static header right away, and put everything that reads the session, `params`, `searchParams` or the database in a child component inside `<Suspense fallback={<…Skeleton />}>`. See `app/(dashboard)/pengaturan/staff/page.tsx`.
+- In that child, start with `const { user, allowed } = await checkPageAccess("modul", "view")` and render `<AccessDenied />` when `!allowed`.
 - **Server Actions:** wrap the body in `runAction(async () => { const user = await authorize("modul", "create"); … })`. `authorize` re-checks the session and permission on every call; never trust anything from the client.
 - Permissions come from the `role_permissions` table (seeded from `lib/permissions.ts`), cached with the `role-permissions` tag.
 - `lib/supabase/admin.ts` (secret key) is for the server only, after `authorize`.
