@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { decimalString, optionalText } from "./common";
+import { decimalString, jsonField, optionalText } from "./common";
 
 export const isoDateSchema = z
   .string()
@@ -17,36 +17,32 @@ export const orderLineSchema = z.object({
   ]),
 });
 
-/** Lines arrive as a JSON string in one hidden field. */
-export const linesField = z
-  .string()
-  .transform((value, ctx) => {
-    try {
-      return JSON.parse(value) as unknown;
-    } catch {
-      ctx.addIssue({ code: "custom", message: "Baris produk tidak valid." });
-      return z.NEVER;
-    }
-  })
-  .pipe(
+/**
+ * Lines arrive as a JSON string in one hidden field: 1–100 lines, each product once.
+ * Shared by sales orders, purchase orders and preorders.
+ */
+export function linesField<T extends z.ZodType<{ productId: string }>>(line: T) {
+  return jsonField(
     z
-      .array(orderLineSchema)
+      .array(line)
       .min(1, "Tambahkan minimal satu produk.")
       .max(100, "Maksimal 100 baris.")
       .superRefine((lines, ctx) => {
         const seen = new Set<string>();
-        lines.forEach((line, i) => {
-          if (seen.has(line.productId)) {
+        lines.forEach((l, i) => {
+          if (seen.has(l.productId)) {
             ctx.addIssue({
               code: "custom",
               path: [i, "productId"],
               message: "Produk sudah ada di baris lain.",
             });
           }
-          seen.add(line.productId);
+          seen.add(l.productId);
         });
       }),
+    "Baris produk tidak valid.",
   );
+}
 
 export const salesOrderSchema = z.object({
   customerId: z.uuid("Pilih customer."),
@@ -58,7 +54,7 @@ export const salesOrderSchema = z.object({
     decimalString({ label: "Diskon", scale: 2, max: 1e12 }),
   ]),
   notes: optionalText(1000, "Catatan"),
-  items: linesField,
+  items: linesField(orderLineSchema),
 });
 
 export const updateSalesOrderSchema = salesOrderSchema.extend({ id: z.uuid() });

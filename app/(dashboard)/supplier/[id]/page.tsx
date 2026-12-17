@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,11 +37,12 @@ async function SupplierDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [s, canEdit, canDelete, canSeePurchases] = await Promise.all([
+  const [s, canEdit, canDelete, canSeePurchases, canCreatePurchase] = await Promise.all([
     db.supplier.findUnique({ where: { id } }),
     hasPermission(user.role, "supplier", "edit"),
     hasPermission(user.role, "supplier", "delete"),
     hasPermission(user.role, "pembelian", "view"),
+    hasPermission(user.role, "pembelian", "create"),
   ]);
   if (!s) notFound();
 
@@ -53,6 +54,12 @@ async function SupplierDetail({ params }: { params: Promise<{ id: string }> }) {
         actions={
           <>
             {s.isActive ? null : <span className="badge badge-secondary">Nonaktif</span>}
+            {canCreatePurchase && s.isActive ? (
+              <Link href={`/pembelian/baru?supplier=${id}`} className="btn btn-primary">
+                <Plus aria-hidden />
+                Buat PO
+              </Link>
+            ) : null}
             {canEdit ? (
               <Link href={`/supplier/${id}/edit`} className="btn btn-secondary">
                 <Pencil aria-hidden />
@@ -177,7 +184,14 @@ async function PurchaseHistory({ supplierId }: { supplierId: string }) {
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id}>
-                    <td className="font-mono text-xs whitespace-nowrap">{o.number}</td>
+                    <td className="whitespace-nowrap">
+                      <Link
+                        href={`/pembelian/${o.id}`}
+                        className="font-mono text-xs font-medium text-primary-text hover:underline"
+                      >
+                        {o.number}
+                      </Link>
+                    </td>
                     <td className="whitespace-nowrap text-muted">{formatDate(o.orderDate)}</td>
                     <td className="whitespace-nowrap text-muted">{formatDate(o.expectedDate)}</td>
                     <td className="font-mono text-xs">{o.warehouse.code}</td>
@@ -196,7 +210,13 @@ async function PurchaseHistory({ supplierId }: { supplierId: string }) {
           </div>
           {count > orders.length ? (
             <p className="border-t border-border px-4 py-3 text-sm text-muted">
-              Menampilkan {orders.length} PO terbaru dari {formatNumber(count)}.
+              Menampilkan {orders.length} PO terbaru dari {formatNumber(count)}.{" "}
+              <Link
+                href={`/pembelian?supplier=${supplierId}`}
+                className="text-primary-text hover:underline"
+              >
+                Lihat semua
+              </Link>
             </p>
           ) : null}
         </div>

@@ -75,3 +75,18 @@ export function optionalDecimalString(options: DecimalOptions) {
       return z.NEVER;
     });
 }
+
+/** A form field holding JSON (e.g. line items), parsed and then checked by `schema`. */
+export function jsonField<T extends z.ZodType>(schema: T, message = "Data tidak valid.") {
+  return z
+    .string()
+    .transform((value, ctx) => {
+      try {
+        return JSON.parse(value) as unknown;
+      } catch {
+        ctx.addIssue({ code: "custom", message });
+        return z.NEVER;
+      }
+    })
+    .pipe(schema);
+}
