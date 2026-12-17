@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu } from "lucide-react";
+import { ThemeToggle } from "./theme-toggle";
 
 type NavbarProps = {
   roleLabel: string;
@@ -23,9 +24,10 @@ export function Navbar({ roleLabel, onOpenMenu }: NavbarProps) {
       <span className="text-sm font-semibold text-foreground lg:hidden">SJP</span>
 
       <div className="ml-auto flex items-center gap-3">
-        <span className="badge badge-info">{roleLabel}</span>
+        <ThemeToggle />
+        <span className="badge badge-info hidden sm:inline-flex">{roleLabel}</span>
         <span
-          className="flex size-9 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-700"
+          className="flex size-9 items-center justify-center rounded-full bg-primary-soft-strong text-sm font-semibold text-primary-text"
           aria-hidden
         >
           {roleLabel.charAt(0)}
