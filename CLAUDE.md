@@ -53,6 +53,7 @@ prisma.config.ts
 - Tidak memakai data mock atau fallback demo. Tampilkan empty state atau error state.
 - Uang dan qty memakai `Decimal`, bukan `Float`.
 - Helper di `lib/utils.ts`: `cn()`, `formatCurrency()`, `formatNumber()`, `formatDate()`.
+- Mendukung light/dark mode. Warna hanya lewat token semantik (`bg-surface`, `bg-surface-muted`, `text-foreground`, `text-muted`, `border-border`, `bg-*-soft` + `text-*-text`). Jangan pakai `gray-*`, `white`, atau `black` langsung.
 - Class design system:
   - Layout: `.card`, `.card-stat`, `.page-header`, `.page-title`, `.page-subtitle`
   - Button: `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-danger`, `.btn-ghost`, `.btn-sm`, `.btn-lg`

@@ -3,6 +3,83 @@
 /* Desktop sidebar folded to an icon rail. Set on <html> before paint (see app/layout.tsx). */
 @custom-variant collapsed (html[data-sidebar="collapsed"] &);
 
+/* Dark theme. `data-theme` is set on <html> before paint (see lib/theme.ts). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ------------------------------------------------------------------
+ * Theme values. Everything that differs between light and dark lives here;
+ * components only use the semantic utilities defined in @theme below.
+ * ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  --background: #f6f7f9;
+  --surface: #ffffff;
+  --surface-muted: #f9fafb;
+  --surface-hover: #f2f4f7;
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
+  --foreground: #101828;
+  --muted: #667085;
+  --subtle: #98a2b3;
+
+  --primary-soft: #eff6ff;
+  --primary-soft-strong: #dbeafe;
+  --primary-text: #1d4ed8;
+
+  --success-soft: #ecfdf3;
+  --success-text: #067647;
+  --warning-soft: #fffaeb;
+  --warning-text: #b54708;
+  --danger-soft: #fef3f2;
+  --danger-text: #b42318;
+  --info-soft: #eff8ff;
+  --info-text: #175cd3;
+  --neutral-soft: #f2f4f7;
+  --neutral-text: #344054;
+
+  --sidebar: #ffffff;
+  --sidebar-text: #475467;
+  --sidebar-muted: #98a2b3;
+
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #0c111d;
+  --surface: #161b26;
+  --surface-muted: #1a202c;
+  --surface-hover: #222836;
+  --border: #262d3b;
+  --border-strong: #353d4d;
+  --foreground: #f2f4f7;
+  --muted: #94a3b8;
+  --subtle: #64748b;
+
+  --primary-soft: rgb(59 130 246 / 0.14);
+  --primary-soft-strong: rgb(59 130 246 / 0.3);
+  --primary-text: #93c5fd;
+
+  --success-soft: rgb(23 178 106 / 0.14);
+  --success-text: #75e0a7;
+  --warning-soft: rgb(247 144 9 / 0.14);
+  --warning-text: #fec84b;
+  --danger-soft: rgb(240 68 56 / 0.14);
+  --danger-text: #fda29b;
+  --info-soft: rgb(46 144 250 / 0.14);
+  --info-text: #84caff;
+  --neutral-soft: rgb(148 163 184 / 0.14);
+  --neutral-text: #cbd5e1;
+
+  --sidebar: #111622;
+  --sidebar-text: #a6b0c3;
+  --sidebar-muted: #64748b;
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+}
+
 /* ------------------------------------------------------------------
  * Design tokens
  * ------------------------------------------------------------------ */
@@ -10,58 +87,62 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  /* Brand: deep blue */
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
+  /* Brand: deep blue. Solid shades are the same in both themes. */
   --color-primary-500: #3b82f6;
   --color-primary-600: #2563eb;
   --color-primary-700: #1d4ed8;
   --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
 
-  /* Surfaces & text */
-  --color-background: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-border: #e4e7ec;
-  --color-border-strong: #d0d5dd;
-  --color-foreground: #101828;
-  --color-muted: #667085;
-  --color-subtle: #98a2b3;
-
-  /* Status */
-  --color-success-50: #ecfdf3;
+  /* Status solids (buttons, borders) */
   --color-success-600: #079455;
-  --color-success-700: #067647;
-  --color-warning-50: #fffaeb;
   --color-warning-600: #dc6803;
-  --color-warning-700: #b54708;
-  --color-danger-50: #fef3f2;
   --color-danger-600: #d92d20;
   --color-danger-700: #b42318;
-  --color-info-50: #eff8ff;
-  --color-info-700: #175cd3;
 
-  /* Sidebar */
-  --color-sidebar: #ffffff;
-  --color-sidebar-hover: #f2f4f7;
-  --color-sidebar-text: #475467;
-  --color-sidebar-muted: #98a2b3;
   --spacing-sidebar: 15rem;
   --spacing-sidebar-collapsed: 4.25rem;
-
   --radius-card: 0.75rem;
-  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+}
+
+/* Theme-aware colours: resolve to the variables above at use time. */
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-strong: var(--primary-soft-strong);
+  --color-primary-text: var(--primary-text);
+
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-text: var(--neutral-text);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-hover: var(--surface-hover);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-muted: var(--sidebar-muted);
+
+  --shadow-card: var(--shadow-card);
 }
 
 /* ------------------------------------------------------------------
  * Base
  * ------------------------------------------------------------------ */
 @layer base {
-  html {
-    color-scheme: light;
-  }
-
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
@@ -106,7 +187,7 @@
   }
 
   .btn-secondary {
-    @apply border-border-strong bg-surface text-foreground hover:bg-gray-50 active:bg-gray-100;
+    @apply border-border-strong bg-surface text-foreground hover:bg-surface-muted active:bg-surface-hover;
   }
 
   .btn-danger {
@@ -114,7 +195,7 @@
   }
 
   .btn-ghost {
-    @apply bg-transparent text-muted hover:bg-gray-100 hover:text-foreground;
+    @apply bg-transparent text-muted hover:bg-surface-hover hover:text-foreground;
   }
 
   .btn-sm {
@@ -131,7 +212,7 @@
   }
 
   .form-input {
-    @apply block h-10 w-full rounded-lg border border-border-strong bg-white px-3 text-sm text-foreground transition-colors placeholder:text-subtle focus:border-primary-500 focus:ring-4 focus:ring-primary-100 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-50 aria-invalid:border-danger-600 aria-invalid:focus:ring-danger-50;
+    @apply block h-10 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm text-foreground transition-colors placeholder:text-subtle focus:border-primary-500 focus:ring-4 focus:ring-primary-soft-strong focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted aria-invalid:border-danger-600 aria-invalid:focus:ring-danger-soft;
   }
 
   textarea.form-input {
@@ -144,7 +225,7 @@
   }
 
   .data-table thead th {
-    @apply border-b border-border bg-gray-50 px-4 py-3 text-xs font-medium tracking-wide whitespace-nowrap text-muted uppercase;
+    @apply border-b border-border bg-surface-muted px-4 py-3 text-xs font-medium tracking-wide whitespace-nowrap text-muted uppercase;
   }
 
   .data-table tbody td {
@@ -156,7 +237,7 @@
   }
 
   .data-table tbody tr:hover td {
-    @apply bg-gray-50/70;
+    @apply bg-surface-muted;
   }
 
   /* Badges */
@@ -165,23 +246,23 @@
   }
 
   .badge-success {
-    @apply bg-success-50 text-success-700;
+    @apply bg-success-soft text-success-text;
   }
 
   .badge-warning {
-    @apply bg-warning-50 text-warning-700;
+    @apply bg-warning-soft text-warning-text;
   }
 
   .badge-danger {
-    @apply bg-danger-50 text-danger-700;
+    @apply bg-danger-soft text-danger-text;
   }
 
   .badge-info {
-    @apply bg-info-50 text-info-700;
+    @apply bg-info-soft text-info-text;
   }
 
   .badge-secondary {
-    @apply bg-gray-100 text-gray-700;
+    @apply bg-neutral-soft text-neutral-text;
   }
 
   /* Sidebar */
@@ -190,6 +271,6 @@
   }
 
   .sidebar-link.active {
-    @apply bg-primary-50 text-primary-700 hover:bg-primary-50 [&_svg]:text-primary-600;
+    @apply bg-primary-soft text-primary-text hover:bg-primary-soft [&_svg]:text-primary-text;
   }
 }

@@ -149,7 +149,7 @@ function Tooltip({ children }: { children: string }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute top-1/2 left-full z-50 ml-3 hidden -translate-y-1/2 rounded-md bg-foreground px-2 py-1 text-xs font-medium whitespace-nowrap text-white lg:collapsed:group-hover/link:block lg:collapsed:group-focus-visible/link:block"
+      className="pointer-events-none absolute top-1/2 left-full z-50 ml-3 hidden -translate-y-1/2 rounded-md bg-foreground px-2 py-1 text-xs font-medium whitespace-nowrap text-background lg:collapsed:group-hover/link:block lg:collapsed:group-focus-visible/link:block"
     >
       {children}
     </span>
