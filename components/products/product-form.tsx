@@ -2,9 +2,10 @@
 
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useActionState, useState } from "react";
+import { useActionState, useState } from "react";
 import { createProductAction, updateProductAction } from "@/app/actions/products";
-import { FieldError, FormMessage, SubmitButton, fieldInvalid } from "@/components/ui/form";
+import { FormMessage, SubmitButton } from "@/components/ui/form";
+import { Field, FormSection, bindField } from "@/components/ui/form-field";
 import { type ActionState, IDLE } from "@/lib/action-state";
 import {
   MATERIALS,
@@ -50,18 +51,7 @@ export function ProductForm({ categories, productId, initial = EMPTY_PRODUCT, ca
     IDLE,
   );
   const [values, setValues] = useState(initial);
-  const set = (field: keyof ProductFormValues) => (e: { target: { value: string } }) =>
-    setValues((v) => ({ ...v, [field]: e.target.value }));
-
-  const input = (field: keyof ProductFormValues) => ({
-    id: field,
-    name: field,
-    value: values[field],
-    onChange: set(field),
-    className: "form-input",
-    "aria-invalid": fieldInvalid(state, field) || undefined,
-    "aria-describedby": `${field}-error`,
-  });
+  const input = bindField(values, setValues, state);
 
   const margin = calculateMargin(values.purchasePrice, values.sellingPrice);
   const belowCost = margin !== null && Number(margin.profit) < 0;
@@ -71,7 +61,7 @@ export function ProductForm({ categories, productId, initial = EMPTY_PRODUCT, ca
       <FormMessage state={state} />
       {productId ? <input type="hidden" name="id" value={productId} /> : null}
 
-      <Section title="Informasi produk">
+      <FormSection title="Informasi produk">
         <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
           <Field label="SKU" field="sku" state={state} hint="Kode unik, mis. KRS-HTM-24.">
             <input {...input("sku")} autoCapitalize="characters" className="form-input uppercase" />
@@ -123,9 +113,9 @@ export function ProductForm({ categories, productId, initial = EMPTY_PRODUCT, ca
         <Field label="Deskripsi" field="description" state={state} optional>
           <textarea {...input("description")} rows={3} />
         </Field>
-      </Section>
+      </FormSection>
 
-      <Section title="Harga dan stok">
+      <FormSection title="Harga dan stok">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Harga beli (Rp)" field="purchasePrice" state={state}>
             <input
@@ -172,7 +162,7 @@ export function ProductForm({ categories, productId, initial = EMPTY_PRODUCT, ca
             </p>
           ) : null}
         </div>
-      </Section>
+      </FormSection>
 
       <div className="flex gap-2">
         <SubmitButton pendingText="Menyimpan…">
@@ -190,45 +180,6 @@ function percent(value: number | null | undefined) {
   return value === null || value === undefined
     ? "-"
     : `${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <fieldset className="flex flex-col gap-4">
-      <legend className="mb-4 text-sm font-semibold text-foreground">{title}</legend>
-      {children}
-    </fieldset>
-  );
-}
-
-function Field({
-  label,
-  field,
-  state,
-  optional,
-  hint,
-  children,
-}: {
-  label: string;
-  field: string;
-  state: ActionState;
-  optional?: boolean;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div>
-      <label htmlFor={field} className="form-label">
-        {label}
-        {optional ? <span className="font-normal text-muted"> (opsional)</span> : null}
-      </label>
-      {children}
-      {hint && !fieldInvalid(state, field) ? (
-        <p className="mt-1.5 text-xs text-muted">{hint}</p>
-      ) : null}
-      <FieldError state={state} name={field} id={`${field}-error`} />
-    </div>
-  );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

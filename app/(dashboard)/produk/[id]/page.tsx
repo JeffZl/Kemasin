@@ -4,10 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { z } from "zod";
+import { setProductActiveAction } from "@/app/actions/products";
 import { AccessDenied } from "@/components/layout/access-denied";
-import { ProductStatusAction } from "@/components/products/product-status-action";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
+import { StatusAction } from "@/components/ui/status-action";
 import { TabLinks } from "@/components/ui/tab-links";
 import type { Prisma } from "@/generated/prisma/client";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
@@ -131,7 +132,15 @@ async function ProductDetail({
               Upload foto produk tersedia di fase berikutnya.
             </div>
             {canDelete ? (
-              <ProductStatusAction productId={id} name={product.name} isActive={product.isActive} />
+              <StatusAction
+                id={id}
+                name={product.name}
+                isActive={product.isActive}
+                noun="produk"
+                action={setProductActiveAction}
+                deactivateHelp="Produk tidak bisa dipilih lagi di transaksi baru. Riwayat stok dan transaksinya tetap tersimpan."
+                activateHelp="Produk bisa dipilih lagi di transaksi baru."
+              />
             ) : null}
           </div>
         </div>
