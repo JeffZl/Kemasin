@@ -4,7 +4,7 @@
 
 Aplikasi web untuk distributor plastik di Indonesia. Mengelola produk (PP, PE, HD, OPP, kresek, standing pouch, roll, dll), stok multi-gudang, preorder, penjualan, pembelian, customer/toko, supplier/pabrik, sales team, pengiriman, invoice, pembayaran, piutang, retur, dan laporan.
 
-**Status: project baru. Belum ada kode, database, maupun konfigurasi.**
+**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Commit & merge dilakukan sendiri oleh user.**
 
 ## Cara Kerja
 
@@ -121,9 +121,9 @@ DIRECT_URL=     # Supabase session pooler (port 5432), untuk migration
 
 ### 1. Fondasi
 
-- [ ] Init Next.js, TypeScript, Tailwind
-- [ ] Design system di `globals.css`
-- [ ] Layout Sidebar (difilter per role) + Navbar
+- [x] Init Next.js, TypeScript, Tailwind
+- [x] Design system di `globals.css`
+- [x] Layout Sidebar (difilter per role) + Navbar
 
 ### 2. Database
 
