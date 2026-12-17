@@ -1,14 +1,17 @@
 "use client";
 
 import { Menu } from "lucide-react";
+import { Suspense } from "react";
+import type { ShellData } from "@/lib/shell";
 import { ThemeToggle } from "./theme-toggle";
+import { UserMenu } from "./user-menu";
 
 type NavbarProps = {
-  roleLabel: string;
+  shell: Promise<ShellData | null>;
   onOpenMenu: () => void;
 };
 
-export function Navbar({ roleLabel, onOpenMenu }: NavbarProps) {
+export function Navbar({ shell, onOpenMenu }: NavbarProps) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-surface/90 px-4 backdrop-blur sm:px-6">
       <button
@@ -25,13 +28,11 @@ export function Navbar({ roleLabel, onOpenMenu }: NavbarProps) {
 
       <div className="ml-auto flex items-center gap-3">
         <ThemeToggle />
-        <span className="badge badge-info hidden sm:inline-flex">{roleLabel}</span>
-        <span
-          className="flex size-9 items-center justify-center rounded-full bg-primary-soft-strong text-sm font-semibold text-primary-text"
-          aria-hidden
+        <Suspense
+          fallback={<span className="size-8 animate-pulse rounded-full bg-surface-hover" />}
         >
-          {roleLabel.charAt(0)}
-        </span>
+          <UserMenu shell={shell} />
+        </Suspense>
       </div>
     </header>
   );
