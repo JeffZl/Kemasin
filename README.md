@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SJP — Sistem Manajemen Distributor Plastik
 
-## Getting Started
+Web app for a plastics distributor in Indonesia: products, multi-warehouse stock, preorders, sales, purchasing, deliveries, invoices, payments, receivables, returns and reports.
 
-First, run the development server:
+## Tech stack
+
+| Layer     | Technology                                                 |
+| --------- | ---------------------------------------------------------- |
+| Framework | Next.js 16 (App Router)                                    |
+| Language  | TypeScript (strict)                                        |
+| Styling   | Tailwind CSS 4 + design system in `app/globals.css`        |
+| Database  | Supabase (PostgreSQL)                                      |
+| ORM       | Prisma 7 + `@prisma/adapter-pg`                            |
+| Auth      | Supabase Auth (`@supabase/ssr`)                            |
+| Testing   | Vitest + Testing Library (unit), Playwright (e2e, planned) |
+| CI/CD     | GitHub Actions + Vercel                                    |
+
+## Getting started
+
+Requirements: Node.js 22 (see `.nvmrc`) and npm.
 
 ```bash
+npm install          # also installs the git hooks (husky)
+cp .env.example .env # fill in the Supabase values
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script                 | What it does                                             |
+| ---------------------- | -------------------------------------------------------- |
+| `npm run dev`          | Start the dev server                                     |
+| `npm run build`        | Production build                                         |
+| `npm run lint`         | ESLint                                                   |
+| `npm run typecheck`    | `tsc --noEmit`                                           |
+| `npm run format`       | Format all files with Prettier                           |
+| `npm run format:check` | Check formatting without writing                         |
+| `npm run test`         | Run unit tests once                                      |
+| `npm run test:watch`   | Run unit tests in watch mode                             |
+| `npm run check`        | Everything CI runs: lint, format, typecheck, test, build |
 
-## Learn More
+## Workflow
 
-To learn more about Next.js, take a look at the following resources:
+- `main` is protected. Work happens on short-lived branches (`feat/produk-list`, `fix/stok-adjust`, `chore/ci`) and lands through a pull request.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) and are checked by commitlint.
+- A pre-commit hook runs ESLint and Prettier on staged files.
+- CI (`.github/workflows/ci.yml`) must pass before merging.
+- Vercel deploys a preview for every PR and production from `main`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for details.

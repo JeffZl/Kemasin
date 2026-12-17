@@ -1,0 +1,35 @@
+name: Laporan bug
+description: Laporkan perilaku aplikasi yang salah
+labels: ["bug"]
+body:
+  - type: input
+    id: modul
+    attributes:
+      label: Modul
+      placeholder: "contoh: Penjualan"
+    validations:
+      required: true
+  - type: textarea
+    id: langkah
+    attributes:
+      label: Langkah untuk mereproduksi
+      placeholder: "1. Buka ...\n2. Klik ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: harapan
+    attributes:
+      label: Yang diharapkan
+    validations:
+      required: true
+  - type: textarea
+    id: aktual
+    attributes:
+      label: Yang terjadi
+    validations:
+      required: true
+  - type: input
+    id: role
+    attributes:
+      label: Role pengguna
+      placeholder: "owner / admin / gudang / sales / finance / purchasing / driver"

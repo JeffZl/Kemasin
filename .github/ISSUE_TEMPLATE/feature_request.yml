@@ -1,0 +1,25 @@
+name: Permintaan fitur
+description: Usulkan fitur atau perubahan baru
+labels: ["enhancement"]
+body:
+  - type: input
+    id: modul
+    attributes:
+      label: Modul
+      placeholder: "contoh: Piutang"
+    validations:
+      required: true
+  - type: textarea
+    id: masalah
+    attributes:
+      label: Masalah yang ingin diselesaikan
+    validations:
+      required: true
+  - type: textarea
+    id: usulan
+    attributes:
+      label: Usulan solusi
+  - type: textarea
+    id: aturan
+    attributes:
+      label: Aturan bisnis terkait
