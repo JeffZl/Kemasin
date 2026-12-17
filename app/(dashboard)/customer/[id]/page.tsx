@@ -290,7 +290,14 @@ async function SalesTab({ customerId }: { customerId: string }) {
           <tbody>
             {orders.map((o) => (
               <tr key={o.id}>
-                <td className="font-mono text-xs whitespace-nowrap">{o.number}</td>
+                <td className="whitespace-nowrap">
+                  <Link
+                    href={`/penjualan/${o.id}`}
+                    className="font-mono text-xs text-primary-text hover:underline"
+                  >
+                    {o.number}
+                  </Link>
+                </td>
                 <td className="whitespace-nowrap text-muted">{formatDate(o.orderDate)}</td>
                 <td className="whitespace-nowrap text-muted">{o.sales?.fullName ?? "-"}</td>
                 <td>

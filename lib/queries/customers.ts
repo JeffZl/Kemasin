@@ -1,5 +1,5 @@
 import "server-only";
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 
 /** Active sales staff, plus `includeId` (e.g. a deactivated sales still assigned). */
@@ -35,13 +35,16 @@ export async function getOutstanding(customerIds: string[]): Promise<Map<string,
  * What a customer owes or has on order: unpaid invoices plus confirmed/shipping sales
  * orders not yet invoiced. The credit limit is checked against this (Phase 5 SO).
  */
-export async function getCreditExposure(customerId: string) {
+export async function getCreditExposure(
+  customerId: string,
+  client: Pick<PrismaClient, "invoice" | "salesOrder"> = db,
+) {
   const [invoices, orders] = await Promise.all([
-    db.invoice.aggregate({
+    client.invoice.aggregate({
       where: { customerId, ...OPEN_INVOICE },
       _sum: { total: true, paidAmount: true },
     }),
-    db.salesOrder.aggregate({
+    client.salesOrder.aggregate({
       where: { customerId, status: { in: ["confirmed", "shipping"] } },
       _sum: { total: true },
     }),
