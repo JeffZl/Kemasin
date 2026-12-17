@@ -9,6 +9,7 @@ export const USERS = {
   sales: { email: "sales1@sjp.test", name: "Dewi Anggraini" },
   gudang: { email: "gudang@sjp.test", name: "Agus Santoso" },
   finance: { email: "finance@sjp.test", name: "Sri Wahyuni" },
+  purchasing: { email: "purchasing@sjp.test", name: "Yusuf Hidayat" },
 } as const;
 
 export async function login(page: Page, email: string, password = STAFF_PASSWORD, next?: string) {
