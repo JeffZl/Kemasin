@@ -6,6 +6,7 @@ export const USERS = {
   owner: { email: "owner@sjp.test", name: "Hendra Wijaya" },
   admin: { email: "admin@sjp.test", name: "Rina Kusuma" },
   driver: { email: "driver1@sjp.test", name: "Joko Susilo" },
+  sales: { email: "sales1@sjp.test", name: "Dewi Anggraini" },
 } as const;
 
 export async function login(page: Page, email: string, password = STAFF_PASSWORD, next?: string) {
@@ -23,4 +24,16 @@ export async function logout(page: Page) {
 
 export function sidebar(page: Page) {
   return page.getByRole("navigation", { name: "Menu utama" });
+}
+
+/** A direct database connection for test setup and cleanup (staging only). */
+export async function withDb<T>(fn: (db: import("pg").Client) => Promise<T>): Promise<T> {
+  const { default: pg } = await import("pg");
+  const db = new pg.Client({ connectionString: process.env.DIRECT_URL });
+  await db.connect();
+  try {
+    return await fn(db);
+  } finally {
+    await db.end();
+  }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { createStaffAction, type TemporaryPassword } from "@/app/actions/staff";
 import { FieldError, FormMessage, SubmitButton, fieldInvalid } from "@/components/ui/form";
 import { type ActionState, IDLE } from "@/lib/action-state";
@@ -14,6 +14,14 @@ export function CreateStaffForm({ roles }: { roles: Role[] }) {
     createStaffAction,
     IDLE,
   );
+  // Controlled, so a failed submit (e.g. email already taken) keeps what was typed:
+  // React resets uncontrolled fields after every form action.
+  const [values, setValues] = useState({ fullName: "", email: "", phone: "", role: "" });
+  const bind = (field: keyof typeof values) => ({
+    value: values[field],
+    onChange: (e: { target: { value: string } }) =>
+      setValues((v) => ({ ...v, [field]: e.target.value })),
+  });
 
   if (state.status === "success" && state.data) {
     return (
@@ -42,6 +50,7 @@ export function CreateStaffForm({ roles }: { roles: Role[] }) {
         <input
           id="fullName"
           name="fullName"
+          {...bind("fullName")}
           required
           autoFocus
           className="form-input"
@@ -58,6 +67,7 @@ export function CreateStaffForm({ roles }: { roles: Role[] }) {
           <input
             id="email"
             name="email"
+            {...bind("email")}
             type="email"
             required
             placeholder="nama@perusahaan.com"
@@ -74,6 +84,7 @@ export function CreateStaffForm({ roles }: { roles: Role[] }) {
           <input
             id="phone"
             name="phone"
+            {...bind("phone")}
             type="tel"
             placeholder="0812 3456 7890"
             className="form-input"
@@ -83,7 +94,7 @@ export function CreateStaffForm({ roles }: { roles: Role[] }) {
           <FieldError state={state} name="phone" id="phone-error" />
         </div>
       </div>
-      <RoleSelect roles={roles} invalid={fieldInvalid(state, "role")} />
+      <RoleSelect roles={roles} invalid={fieldInvalid(state, "role")} {...bind("role")} />
       <FieldError state={state} name="role" id="role-error" />
       <p className="text-sm text-muted">
         Password sementara dibuat otomatis dan ditampilkan setelah akun dibuat.
@@ -101,11 +112,16 @@ export function CreateStaffForm({ roles }: { roles: Role[] }) {
 export function RoleSelect({
   roles,
   defaultValue,
+  value,
+  onChange,
   invalid,
   disabled,
 }: {
   roles: Role[];
   defaultValue?: Role;
+  /** Pass value + onChange to control the select. */
+  value?: string;
+  onChange?: (e: { target: { value: string } }) => void;
   invalid?: boolean;
   disabled?: boolean;
 }) {
@@ -118,7 +134,7 @@ export function RoleSelect({
         id="role"
         name="role"
         required
-        defaultValue={defaultValue ?? ""}
+        {...(value !== undefined ? { value, onChange } : { defaultValue: defaultValue ?? "" })}
         disabled={disabled}
         className="form-input"
         aria-invalid={invalid || undefined}
