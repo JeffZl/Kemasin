@@ -631,8 +631,16 @@ async function seedStaff() {
       : await ensureAuthUser(s.email, s.fullName);
     await prisma.profile.upsert({
       where: { email: s.email },
-      create: { id, email: s.email, fullName: s.fullName, role: s.role, phone: s.phone },
-      update: { fullName: s.fullName, role: s.role, phone: s.phone },
+      // Seeded accounts share a known dev password on purpose, so no forced change.
+      create: {
+        id,
+        email: s.email,
+        fullName: s.fullName,
+        role: s.role,
+        phone: s.phone,
+        mustChangePassword: false,
+      },
+      update: { fullName: s.fullName, role: s.role, phone: s.phone, mustChangePassword: false },
     });
     ids.set(s.email, id);
   }

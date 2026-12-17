@@ -2,22 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, use } from "react";
 import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { filterNavGroups, isActivePath, type NavGroup } from "@/lib/navigation";
-import type { Module } from "@/lib/permissions";
+import type { ShellData } from "@/lib/shell";
 import { toggleSidebarCollapsed } from "@/lib/sidebar-state";
 import { cn } from "@/lib/utils";
 
 type SidebarProps = {
-  allowedModules: Module[];
+  shell: Promise<ShellData | null>;
   open: boolean;
   onClose: () => void;
 };
 
-export function Sidebar({ allowedModules, open, onClose }: SidebarProps) {
-  const groups = filterNavGroups(allowedModules);
-
+export function Sidebar({ shell, open, onClose }: SidebarProps) {
   return (
     <>
       {/* Mobile backdrop */}
@@ -62,9 +60,9 @@ export function Sidebar({ allowedModules, open, onClose }: SidebarProps) {
           aria-label="Menu utama"
           className="flex-1 overflow-y-auto px-3 pb-4 lg:collapsed:overflow-visible lg:collapsed:px-2.5"
         >
-          {/* usePathname needs a Suspense boundary under cacheComponents on dynamic routes. */}
-          <Suspense fallback={<NavList groups={groups} pathname={null} onNavigate={onClose} />}>
-            <ActiveNavList groups={groups} onNavigate={onClose} />
+          {/* The menu depends on the user's permissions, which stream in after the shell. */}
+          <Suspense fallback={<NavSkeleton />}>
+            <ShellNav shell={shell} onNavigate={onClose} />
           </Suspense>
         </nav>
 
@@ -83,6 +81,36 @@ export function Sidebar({ allowedModules, open, onClose }: SidebarProps) {
         </div>
       </aside>
     </>
+  );
+}
+
+function ShellNav({
+  shell,
+  onNavigate,
+}: {
+  shell: Promise<ShellData | null>;
+  onNavigate: () => void;
+}) {
+  const data = use(shell);
+  const groups = filterNavGroups(data?.allowedModules ?? []);
+  return (
+    // usePathname needs its own Suspense boundary under cacheComponents on dynamic routes.
+    <Suspense fallback={<NavList groups={groups} pathname={null} onNavigate={onNavigate} />}>
+      <ActiveNavList groups={groups} onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
+
+function NavSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-1.5 pt-1">
+      {Array.from({ length: 9 }, (_, i) => (
+        <div key={i} className="flex h-8 items-center gap-2.5 px-2.5">
+          <span className="size-[17px] shrink-0 animate-pulse rounded bg-surface-hover" />
+          <span className="h-3 w-24 animate-pulse rounded bg-surface-hover lg:collapsed:hidden" />
+        </div>
+      ))}
+    </div>
   );
 }
 

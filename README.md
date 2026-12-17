@@ -39,6 +39,7 @@ Open http://localhost:3000.
 | `npm run format:check` | Check formatting without writing                            |
 | `npm run test`         | Run unit tests once                                         |
 | `npm run test:watch`   | Run unit tests in watch mode                                |
+| `npm run test:e2e`     | Playwright end-to-end tests against staging (needs `.env`)  |
 | `npm run check`        | Everything CI runs: lint, format, typecheck, test, build    |
 | `npm run db:migrate`   | Create and apply a migration after editing the schema (dev) |
 | `npm run db:deploy`    | Apply pending migrations (staging / production)             |

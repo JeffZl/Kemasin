@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import type { Module } from "@/lib/permissions";
+import type { ShellData } from "@/lib/shell";
 import { Navbar } from "./navbar";
 import { Sidebar } from "./sidebar";
 
 type AppShellProps = {
-  allowedModules: Module[];
-  roleLabel: string;
+  /** Resolved behind Suspense by the menu and user menu, so the page doesn't wait for it. */
+  shell: Promise<ShellData | null>;
   children: ReactNode;
 };
 
-export function AppShell({ allowedModules, roleLabel, children }: AppShellProps) {
+export function AppShell({ shell, children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -23,9 +23,9 @@ export function AppShell({ allowedModules, roleLabel, children }: AppShellProps)
 
   return (
     <div className="min-h-dvh">
-      <Sidebar allowedModules={allowedModules} open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <Sidebar shell={shell} open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="flex min-h-dvh flex-col transition-[padding] duration-200 lg:pl-sidebar lg:collapsed:pl-sidebar-collapsed">
-        <Navbar roleLabel={roleLabel} onOpenMenu={() => setMenuOpen(true)} />
+        <Navbar shell={shell} onOpenMenu={() => setMenuOpen(true)} />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>

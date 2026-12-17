@@ -43,6 +43,14 @@ This runs exactly what CI runs. Fill in the PR template, including how to test t
 - Money and quantities use `Decimal`, never `Float`.
 - Business logic (tax, aging, stock movements, numbering) gets unit tests.
 
+## Auth and permissions
+
+- `proxy.ts` only refreshes the session and redirects signed-out visitors. It is not a security boundary.
+- **Pages:** start with `const { user, allowed } = await checkPageAccess("modul", "view")` and render `<AccessDenied />` when `!allowed`.
+- **Server Actions:** wrap the body in `runAction(async () => { const user = await authorize("modul", "create"); … })`. `authorize` re-checks the session and permission on every call; never trust anything from the client.
+- Permissions come from the `role_permissions` table (seeded from `lib/permissions.ts`), cached with the `role-permissions` tag.
+- `lib/supabase/admin.ts` (secret key) is for the server only, after `authorize`.
+
 ## Database changes
 
 - Change `prisma/schema.prisma`, then run `npm run db:migrate -- --name <change>` against staging.
