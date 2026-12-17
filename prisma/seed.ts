@@ -830,11 +830,13 @@ async function seedTransactionsIn(outer: Tx, staff: Map<string, string>) {
     for (const p of products) {
       const min = dec(p.minStock).toNumber();
       const mainQty = lowSkus.has(p.sku) ? Math.ceil(min * 0.6) : randInt(min * 3, min * 6);
-      const branchQty = randInt(Math.ceil(min * 0.5), min * 2);
+      // Low products are only stocked at the main warehouse, so their total stays below the minimum.
+      const branchQty = lowSkus.has(p.sku) ? 0 : randInt(Math.ceil(min * 0.5), min * 2);
       for (const [warehouse, qty] of [
         [main, mainQty],
         [branch, branchQty],
       ] as const) {
+        if (qty === 0) continue;
         await moveStock(tx, {
           productId: p.id,
           warehouseId: warehouse.id,

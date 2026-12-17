@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateStaffAction } from "@/app/actions/staff";
 import { FieldError, FormMessage, SubmitButton, fieldInvalid } from "@/components/ui/form";
 import { IDLE } from "@/lib/action-state";
@@ -15,6 +15,17 @@ type Props = {
 
 export function EditStaffForm({ staff, roles, isSelf }: Props) {
   const [state, formAction] = useActionState(updateStaffAction, IDLE);
+  // Controlled, so a failed submit keeps the edits (React resets uncontrolled fields).
+  const [values, setValues] = useState({
+    fullName: staff.fullName,
+    phone: staff.phone ?? "",
+    role: staff.role as string,
+  });
+  const bind = (field: keyof typeof values) => ({
+    value: values[field],
+    onChange: (e: { target: { value: string } }) =>
+      setValues((v) => ({ ...v, [field]: e.target.value })),
+  });
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
@@ -34,7 +45,7 @@ export function EditStaffForm({ staff, roles, isSelf }: Props) {
           <input
             id="fullName"
             name="fullName"
-            defaultValue={staff.fullName}
+            {...bind("fullName")}
             required
             className="form-input"
             aria-invalid={fieldInvalid(state, "fullName") || undefined}
@@ -50,7 +61,7 @@ export function EditStaffForm({ staff, roles, isSelf }: Props) {
             id="phone"
             name="phone"
             type="tel"
-            defaultValue={staff.phone ?? ""}
+            {...bind("phone")}
             className="form-input"
             aria-invalid={fieldInvalid(state, "phone") || undefined}
             aria-describedby="phone-error"
@@ -61,6 +72,7 @@ export function EditStaffForm({ staff, roles, isSelf }: Props) {
       <RoleSelect
         roles={roles}
         defaultValue={staff.role}
+        {...(isSelf ? {} : bind("role"))}
         disabled={isSelf}
         invalid={fieldInvalid(state, "role")}
       />
