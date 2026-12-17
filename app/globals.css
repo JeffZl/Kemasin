@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Desktop sidebar folded to an icon rail. Set on <html> before paint (see app/layout.tsx). */
+@custom-variant collapsed (html[data-sidebar="collapsed"] &);
+
 /* ------------------------------------------------------------------
  * Design tokens
  * ------------------------------------------------------------------ */
@@ -40,10 +43,12 @@
   --color-info-700: #175cd3;
 
   /* Sidebar */
-  --color-sidebar: #0f172a;
-  --color-sidebar-hover: #1e293b;
-  --color-sidebar-text: #cbd5e1;
-  --color-sidebar-muted: #64748b;
+  --color-sidebar: #ffffff;
+  --color-sidebar-hover: #f2f4f7;
+  --color-sidebar-text: #475467;
+  --color-sidebar-muted: #98a2b3;
+  --spacing-sidebar: 15rem;
+  --spacing-sidebar-collapsed: 4.25rem;
 
   --radius-card: 0.75rem;
   --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.05);
@@ -181,10 +186,10 @@
 
   /* Sidebar */
   .sidebar-link {
-    @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-text transition-colors hover:bg-sidebar-hover hover:text-white [&_svg]:size-[18px] [&_svg]:shrink-0;
+    @apply relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-sidebar-text transition-colors hover:bg-sidebar-hover hover:text-foreground [&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:text-subtle;
   }
 
   .sidebar-link.active {
-    @apply bg-primary-600 text-white hover:bg-primary-600;
+    @apply bg-primary-50 text-primary-700 hover:bg-primary-50 [&_svg]:text-primary-600;
   }
 }

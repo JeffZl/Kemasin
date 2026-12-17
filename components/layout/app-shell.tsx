@@ -24,7 +24,7 @@ export function AppShell({ allowedModules, roleLabel, children }: AppShellProps)
   return (
     <div className="min-h-dvh">
       <Sidebar allowedModules={allowedModules} open={menuOpen} onClose={() => setMenuOpen(false)} />
-      <div className="flex min-h-dvh flex-col lg:pl-64">
+      <div className="flex min-h-dvh flex-col transition-[padding] duration-200 lg:pl-sidebar lg:collapsed:pl-sidebar-collapsed">
         <Navbar roleLabel={roleLabel} onOpenMenu={() => setMenuOpen(true)} />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {children}
