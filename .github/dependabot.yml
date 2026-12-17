@@ -13,6 +13,8 @@ updates:
       next-react:
         patterns:
           ["next", "eslint-config-next", "react", "react-dom", "@types/react", "@types/react-dom"]
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
       tooling:
         dependency-type: development
         update-types: ["minor", "patch"]
@@ -22,6 +24,11 @@ updates:
         update-types: ["version-update:semver-major"]
       # Major TypeScript releases wait until Next.js supports them.
       - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Prisma majors change config and client APIs; upgrade on purpose (prisma/client/adapter together).
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
