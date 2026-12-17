@@ -37,3 +37,15 @@ describe("list params", () => {
     expect(withParams({ q: "a", page: "2" }, { q: undefined, page: undefined })).toBe("");
   });
 });
+
+describe("dateParam", () => {
+  it("reads a WIB day range and ignores bad input", async () => {
+    const { dateParam } = await import("./list-params");
+    expect(dateParam({ d: "2026-12-17" }, "d")?.toISOString()).toBe("2026-12-16T17:00:00.000Z");
+    expect(dateParam({ d: "2026-12-17" }, "d", { end: true })?.toISOString()).toBe(
+      "2026-12-17T17:00:00.000Z",
+    );
+    expect(dateParam({ d: "17/12/2026" }, "d")).toBeUndefined();
+    expect(dateParam({ d: "2026-13-45" }, "d")).toBeUndefined();
+  });
+});

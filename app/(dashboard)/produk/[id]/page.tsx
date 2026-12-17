@@ -236,7 +236,15 @@ async function StockTab({
       </section>
 
       <section className="card p-0">
-        <h2 className="px-4 pt-4 text-sm font-semibold text-foreground">Pergerakan terakhir</h2>
+        <div className="flex items-center justify-between px-4 pt-4">
+          <h2 className="text-sm font-semibold text-foreground">Pergerakan terakhir</h2>
+          <Link
+            href={`/stok/pergerakan?produk=${productId}`}
+            className="text-sm text-primary-text hover:underline"
+          >
+            Lihat semua
+          </Link>
+        </div>
         {movements.length === 0 ? (
           <p className="p-4 text-sm text-muted">Belum ada pergerakan stok.</p>
         ) : (
