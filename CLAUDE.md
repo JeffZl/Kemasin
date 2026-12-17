@@ -4,7 +4,7 @@
 
 Aplikasi web untuk distributor plastik di Indonesia. Mengelola produk (PP, PE, HD, OPP, kresek, standing pouch, roll, dll), stok multi-gudang, preorder, penjualan, pembelian, customer/toko, supplier/pabrik, sales team, pengiriman, invoice, pembayaran, piutang, retur, dan laporan.
 
-**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2: schema, migration, RLS, dan seed sudah ditulis dan diuji di Postgres lokal; tinggal dihubungkan ke Supabase. Commit & merge dilakukan sendiri oleh user.**
+**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2 selesai: Supabase staging (region eu-west-1) sudah dimigrasi dan di-seed. Production nanti di Singapura. Commit & merge dilakukan sendiri oleh user.**
 
 ## Cara Kerja
 
@@ -128,11 +128,11 @@ DIRECT_URL=     # Supabase session pooler (port 5432), untuk migration
 
 ### 2. Database
 
-- [ ] Setup project Supabase dan `.env`
+- [x] Setup project Supabase dan `.env`
 - [x] Schema Prisma (user/role, produk, gudang/stok, customer, supplier, preorder, SO, PO, invoice, pembayaran, pengiriman, retur, target sales, settings, counter)
-- [ ] Migration lewat `prisma migrate` (jangan manual di SQL Editor)
+- [x] Migration lewat `prisma migrate` (jangan manual di SQL Editor)
 - [x] RLS
-- [ ] Seed: roles, permissions, staff tiap role, 8 kategori, 20+ produk, 15 customer, 8 supplier, 2 gudang, contoh transaksi
+- [x] Seed: roles, permissions, staff tiap role, 8 kategori, 20+ produk, 15 customer, 8 supplier, 2 gudang, contoh transaksi
 
 ### 3. Auth & Permission
 

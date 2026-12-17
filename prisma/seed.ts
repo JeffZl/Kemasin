@@ -779,11 +779,26 @@ async function moveStock(
   });
 }
 
+/**
+ * All sample transactions are written in ONE database transaction: if anything fails
+ * (e.g. a timeout on a slow connection) nothing is left half-seeded, and a re-run
+ * starts clean instead of skipping because some sales orders already exist.
+ */
 async function seedTransactions(staff: Map<string, string>) {
-  if ((await prisma.salesOrder.count()) > 0) {
+  if ((await prisma.salesOrder.count()) > 0 || (await prisma.stockMovement.count()) > 0) {
     console.log("• Sample transactions already exist, skipped");
     return;
   }
+  await prisma.$transaction((tx) => seedTransactionsIn(tx, staff), {
+    // Hundreds of queries; generous limits for a distant database.
+    timeout: 10 * 60_000,
+    maxWait: 60_000,
+  });
+}
+
+async function seedTransactionsIn(outer: Tx, staff: Map<string, string>) {
+  /** Runs a step inside the outer transaction (keeps each step's code self-contained). */
+  const run = <T>(fn: (tx: Tx) => Promise<T>) => fn(outer);
 
   const id = (email: string) => staff.get(email)!;
   const owner = id("owner@sjp.test");
@@ -792,42 +807,39 @@ async function seedTransactions(staff: Map<string, string>) {
   const purchasing = id("purchasing@sjp.test");
   const drivers = [id("driver1@sjp.test"), id("driver2@sjp.test")];
 
-  const products = await prisma.product.findMany({ orderBy: { sku: "asc" } });
+  const products = await outer.product.findMany({ orderBy: { sku: "asc" } });
   const productBySku = new Map(products.map((p) => [p.sku, p]));
   const [main, branch] = await Promise.all(
-    WAREHOUSES.map((w) => prisma.warehouse.findUniqueOrThrow({ where: { code: w.code } })),
+    WAREHOUSES.map((w) => outer.warehouse.findUniqueOrThrow({ where: { code: w.code } })),
   );
-  const customers = await prisma.customer.findMany({ orderBy: { code: "asc" } });
-  const suppliers = await prisma.supplier.findMany({ orderBy: { code: "asc" } });
-  const vehicles = await prisma.vehicle.findMany({ orderBy: { plateNumber: "asc" } });
+  const customers = await outer.customer.findMany({ orderBy: { code: "asc" } });
+  const suppliers = await outer.supplier.findMany({ orderBy: { code: "asc" } });
+  const vehicles = await outer.vehicle.findMany({ orderBy: { plateNumber: "asc" } });
 
   // Opening stock, 120 days ago. A few products start low to show "stok rendah".
   const lowSkus = new Set(["KRS-MRH-15", "SP-1625-TRS", "RL-PE-50"]);
-  await prisma.$transaction(
-    async (tx) => {
-      for (const p of products) {
-        const min = dec(p.minStock).toNumber();
-        const mainQty = lowSkus.has(p.sku) ? Math.ceil(min * 0.6) : randInt(min * 3, min * 6);
-        const branchQty = randInt(Math.ceil(min * 0.5), min * 2);
-        for (const [warehouse, qty] of [
-          [main, mainQty],
-          [branch, branchQty],
-        ] as const) {
-          await moveStock(tx, {
-            productId: p.id,
-            warehouseId: warehouse.id,
-            change: new Decimal(qty),
-            type: "adjustment",
-            referenceType: "adjustment",
-            note: "Stok awal",
-            createdById: gudang,
-            createdAt: at9(daysAgo(120)),
-          });
-        }
+  await run(async (tx) => {
+    for (const p of products) {
+      const min = dec(p.minStock).toNumber();
+      const mainQty = lowSkus.has(p.sku) ? Math.ceil(min * 0.6) : randInt(min * 3, min * 6);
+      const branchQty = randInt(Math.ceil(min * 0.5), min * 2);
+      for (const [warehouse, qty] of [
+        [main, mainQty],
+        [branch, branchQty],
+      ] as const) {
+        await moveStock(tx, {
+          productId: p.id,
+          warehouseId: warehouse.id,
+          change: new Decimal(qty),
+          type: "adjustment",
+          referenceType: "adjustment",
+          note: "Stok awal",
+          createdById: gudang,
+          createdAt: at9(daysAgo(120)),
+        });
       }
-    },
-    { timeout: 60_000 },
-  );
+    }
+  });
   console.log(`✓ Opening stock for ${products.length} products in 2 warehouses`);
 
   // Purchase orders: one fully received, one ordered, one draft.
@@ -864,7 +876,7 @@ async function seedTransactions(staff: Map<string, string>) {
   ] as const;
   for (const spec of poSpecs) {
     const orderDate = daysAgo(spec.days);
-    await prisma.$transaction(async (tx) => {
+    await run(async (tx) => {
       const lines = spec.items.map(([sku, qty]) => ({ product: productBySku.get(sku)!, qty }));
       const totals = calculateTotals(
         lines.map((l) => ({ quantity: l.qty, unitPrice: dec(l.product.purchasePrice) })),
@@ -974,7 +986,7 @@ async function seedTransactions(staff: Map<string, string>) {
       return { product, qty: Math.max(1, Math.round(min * (0.1 + random() * 0.25))) };
     });
 
-    await prisma.$transaction(async (tx) => {
+    await run(async (tx) => {
       const totals = calculateTotals(
         lines.map((l) => ({ quantity: l.qty, unitPrice: dec(l.product.sellingPrice) })),
         { includeTax, taxRate: DEFAULT_PPN_RATE },
@@ -1113,7 +1125,7 @@ async function seedTransactions(staff: Map<string, string>) {
   ] as const) {
     const orderDate = daysAgo(spec.days);
     const customer = customers[spec.customer];
-    await prisma.$transaction(async (tx) => {
+    await run(async (tx) => {
       const lines = spec.items.map(([sku, qty]) => ({ product: productBySku.get(sku)!, qty }));
       const totals = calculateTotals(
         lines.map((l) => ({ quantity: l.qty, unitPrice: dec(l.product.sellingPrice) })),
@@ -1150,12 +1162,12 @@ async function seedTransactions(staff: Map<string, string>) {
   console.log("✓ 2 preorders");
 
   // One customer return awaiting approval, on the most recent completed order.
-  const returnedOrder = await prisma.salesOrder.findUniqueOrThrow({
+  const returnedOrder = await outer.salesOrder.findUniqueOrThrow({
     where: { id: completedOrderIds[completedOrderIds.length - 1] },
     include: { items: { take: 1 } },
   });
   const returnDate = daysAgo(1);
-  await prisma.$transaction(async (tx) => {
+  await run(async (tx) => {
     const item = returnedOrder.items[0];
     const qty = Decimal.max(1, dec(item.quantity).div(5).floor());
     const lineTotal = qty.mul(dec(item.unitPrice));
@@ -1190,7 +1202,7 @@ async function seedTransactions(staff: Map<string, string>) {
   for (const offset of [0, 1]) {
     const d = new Date(Date.UTC(TODAY.getUTCFullYear(), TODAY.getUTCMonth() - offset, 1));
     for (const [i, salesId] of salesStaff.entries()) {
-      await prisma.salesTarget.upsert({
+      await outer.salesTarget.upsert({
         where: {
           salesId_year_month: { salesId, year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 },
         },
