@@ -1,0 +1,54 @@
+name: Migrate production database
+
+# Applies pending Prisma migrations to production after they land on main.
+# Needs a GitHub environment named "production" with the secret PRODUCTION_DIRECT_URL
+# (Supabase session pooler, port 5432). Add required reviewers on that environment
+# if you want to approve each migration by hand.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prisma/migrations/**"
+  workflow_dispatch:
+
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: prisma migrate deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      DIRECT_URL: ${{ secrets.PRODUCTION_DIRECT_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the secret is set
+        run: |
+          if [ -z "$DIRECT_URL" ]; then
+            echo "::error::PRODUCTION_DIRECT_URL is not set on the production environment."
+            exit 1
+          fi
+
+      - name: Apply migrations
+        run: npx prisma migrate deploy
+
+      - name: Check RLS is enabled on every table
+        run: psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f scripts/check-rls.sql

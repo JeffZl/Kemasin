@@ -45,6 +45,10 @@ This runs exactly what CI runs. Fill in the PR template, including how to test t
 
 ## Database changes
 
-- Change `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`.
-- Commit the generated migration together with the schema change.
+- Change `prisma/schema.prisma`, then run `npm run db:migrate -- --name <change>` against staging.
+- **New table?** Add `ALTER TABLE "<table>" ENABLE ROW LEVEL SECURITY;` to the end of its migration. CI fails without it.
+- Commit the generated migration together with the schema change. Never edit a migration that is already on `main`; add a new one.
 - Never edit the database by hand in the Supabase SQL Editor.
+- Money is `Decimal(15,2)`, quantities `Decimal(15,3)`. Calculate with `decimal.js` (see `lib/tax.ts`), never with JS numbers.
+- Stock only changes together with a `StockMovement` row in the same transaction. The unique `(referenceType, referenceItemId)` stops a document line from moving stock twice.
+- Document numbers come from `nextDocumentNumber()` in `lib/document-number.ts`, inside the same transaction.

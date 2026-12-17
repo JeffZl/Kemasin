@@ -8,7 +8,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Must stay last: turns off rules that conflict with Prettier.
   prettier,
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "generated/**", "next-env.d.ts"]),
 ]);
 
 export default eslintConfig;

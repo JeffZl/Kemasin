@@ -1,0 +1,803 @@
+// SJP — Sistem Manajemen Distributor Plastik
+//
+// Conventions
+// - Tables are snake_case plurals (@@map); columns stay camelCase.
+// - IDs are UUID v7 (time-ordered). Profile.id equals the Supabase Auth user id.
+// - Money: Decimal(15,2). Quantity: Decimal(15,3). Rates (%): Decimal(5,2).
+// - Business dates (order date, due date) are DATE; events are TIMESTAMPTZ.
+// - Totals on documents are computed on the server and stored as a snapshot,
+//   together with the tax rate that was applied.
+// - RLS is enabled on every table in migrations; the app reaches the database
+//   only through Prisma on the server.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Users & permissions
+// ---------------------------------------------------------------------------
+
+enum Role {
+  owner
+  admin
+  gudang
+  sales
+  finance
+  purchasing
+  driver
+}
+
+enum AppModule {
+  dashboard
+  produk
+  customer
+  stok
+  preorder
+  penjualan
+  invoice
+  pembayaran
+  piutang
+  pembelian
+  supplier
+  pengiriman
+  sales_team
+  retur
+  laporan
+  pengaturan
+}
+
+enum PermissionAction {
+  view
+  create
+  edit
+  delete
+  export
+}
+
+/// One row per Supabase Auth user. `id` is auth.users.id.
+model Profile {
+  id                 String   @id @db.Uuid
+  email              String   @unique
+  fullName           String
+  phone              String?
+  role               Role
+  isActive           Boolean  @default(true)
+  /// Set when an owner/admin creates the account with a temporary password.
+  mustChangePassword Boolean  @default(true)
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(3)
+
+  customers          Customer[]      @relation("CustomerSales")
+  salesTargets       SalesTarget[]
+  preOrdersAsSales   PreOrder[]      @relation("PreOrderSales")
+  preOrdersCreated   PreOrder[]      @relation("PreOrderCreatedBy")
+  salesOrdersAsSales SalesOrder[]    @relation("SalesOrderSales")
+  salesOrdersCreated SalesOrder[]    @relation("SalesOrderCreatedBy")
+  purchaseOrders     PurchaseOrder[]
+  goodsReceipts      GoodsReceipt[]
+  invoices           Invoice[]
+  payments           Payment[]
+  deliveriesAsDriver Delivery[]      @relation("DeliveryDriver")
+  deliveriesCreated  Delivery[]      @relation("DeliveryCreatedBy")
+  returns            Return[]
+  stockMovements     StockMovement[]
+
+  @@index([role])
+  @@map("profiles")
+}
+
+/// Editable copy of the default matrix in lib/permissions.ts.
+model RolePermission {
+  role   Role
+  module AppModule
+  action PermissionAction
+
+  @@id([role, module, action])
+  @@map("role_permissions")
+}
+
+// ---------------------------------------------------------------------------
+// Products
+// ---------------------------------------------------------------------------
+
+enum ProductUnit {
+  pcs
+  pack
+  bal
+  roll
+  kg
+  lusin
+  rim
+  karton
+}
+
+enum PlasticMaterial {
+  pp
+  pe
+  hdpe
+  ldpe
+  opp
+  cpp
+  pet
+  lainnya
+}
+
+model Category {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  sku           String           @unique
+  name          String
+  categoryId    String           @db.Uuid
+  unit          ProductUnit
+  material      PlasticMaterial?
+  /// Free text, e.g. "15 x 25 cm".
+  size          String?
+  /// Thickness in micron.
+  thickness     Decimal?         @db.Decimal(8, 2)
+  description   String?
+  purchasePrice Decimal          @default(0) @db.Decimal(15, 2)
+  sellingPrice  Decimal          @default(0) @db.Decimal(15, 2)
+  minStock      Decimal          @default(0) @db.Decimal(15, 3)
+  /// Path in the public `product-photos` bucket.
+  photoPath     String?
+  isActive      Boolean          @default(true)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+
+  category           Category            @relation(fields: [categoryId], references: [id])
+  stocks             Stock[]
+  stockMovements     StockMovement[]
+  preOrderItems      PreOrderItem[]
+  salesOrderItems    SalesOrderItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+  goodsReceiptItems  GoodsReceiptItem[]
+  returnItems        ReturnItem[]
+
+  @@index([categoryId])
+  @@index([name])
+  @@map("products")
+}
+
+// ---------------------------------------------------------------------------
+// Warehouses & stock
+// ---------------------------------------------------------------------------
+
+model Warehouse {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  code      String   @unique
+  name      String
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  stocks         Stock[]
+  stockMovements StockMovement[]
+  salesOrders    SalesOrder[]
+  purchaseOrders PurchaseOrder[]
+  goodsReceipts  GoodsReceipt[]
+  returns        Return[]
+
+  @@map("warehouses")
+}
+
+/// Current balance per product per warehouse. Changed only together with a StockMovement.
+model Stock {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  productId   String   @db.Uuid
+  warehouseId String   @db.Uuid
+  quantity    Decimal  @default(0) @db.Decimal(15, 3)
+  /// Allocated to preorders, not yet shipped.
+  reserved    Decimal  @default(0) @db.Decimal(15, 3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  product   Product   @relation(fields: [productId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+
+  @@unique([productId, warehouseId])
+  @@index([warehouseId])
+  @@map("stocks")
+}
+
+enum StockMovementType {
+  in
+  out
+  adjustment
+  transfer_in
+  transfer_out
+}
+
+enum StockReferenceType {
+  sales_order
+  goods_receipt
+  customer_return
+  supplier_return
+  adjustment
+  transfer
+}
+
+/// Append-only stock ledger.
+model StockMovement {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  productId       String             @db.Uuid
+  warehouseId     String             @db.Uuid
+  type            StockMovementType
+  /// Signed change: positive adds stock, negative removes it.
+  quantityChange  Decimal            @db.Decimal(15, 3)
+  balanceAfter    Decimal            @db.Decimal(15, 3)
+  referenceType   StockReferenceType
+  referenceId     String?            @db.Uuid
+  /// The document line that caused this movement. Unique per reference type, so the
+  /// same SO/receipt/return line can never move stock twice.
+  referenceItemId String?            @db.Uuid
+  note            String?
+  createdById     String?            @db.Uuid
+  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
+
+  product   Product   @relation(fields: [productId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  createdBy Profile?  @relation(fields: [createdById], references: [id])
+
+  @@unique([referenceType, referenceItemId])
+  @@index([productId, warehouseId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("stock_movements")
+}
+
+// ---------------------------------------------------------------------------
+// Customers & suppliers
+// ---------------------------------------------------------------------------
+
+enum CustomerSegment {
+  retail
+  grosir
+  industri
+  horeka
+  lainnya
+}
+
+model Customer {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  code            String          @unique
+  name            String
+  segment         CustomerSegment
+  contactName     String?
+  phone           String?
+  email           String?
+  address         String?
+  city            String?
+  /// Indonesian tax ID (NPWP).
+  npwp            String?
+  creditLimit     Decimal         @default(0) @db.Decimal(15, 2)
+  paymentTermDays Int             @default(0)
+  salesId         String?         @db.Uuid
+  isActive        Boolean         @default(true)
+  notes           String?
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
+
+  sales       Profile?     @relation("CustomerSales", fields: [salesId], references: [id])
+  preOrders   PreOrder[]
+  salesOrders SalesOrder[]
+  invoices    Invoice[]
+  payments    Payment[]
+  returns     Return[]
+
+  @@index([segment])
+  @@index([salesId])
+  @@index([name])
+  @@map("customers")
+}
+
+model Supplier {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  code            String   @unique
+  name            String
+  contactName     String?
+  phone           String?
+  email           String?
+  address         String?
+  city            String?
+  npwp            String?
+  paymentTermDays Int      @default(0)
+  isActive        Boolean  @default(true)
+  notes           String?
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  purchaseOrders PurchaseOrder[]
+  returns        Return[]
+
+  @@index([name])
+  @@map("suppliers")
+}
+
+// ---------------------------------------------------------------------------
+// Preorders
+// ---------------------------------------------------------------------------
+
+enum PreOrderStatus {
+  draft
+  confirmed
+  allocated
+  converted
+  cancelled
+}
+
+model PreOrder {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  number         String         @unique
+  customerId     String         @db.Uuid
+  salesId        String?        @db.Uuid
+  status         PreOrderStatus @default(draft)
+  orderDate      DateTime       @db.Date
+  eta            DateTime?      @db.Date
+  includeTax     Boolean        @default(true)
+  taxRate        Decimal        @db.Decimal(5, 2)
+  subtotal       Decimal        @db.Decimal(15, 2)
+  discountAmount Decimal        @default(0) @db.Decimal(15, 2)
+  taxAmount      Decimal        @db.Decimal(15, 2)
+  total          Decimal        @db.Decimal(15, 2)
+  downPayment    Decimal        @default(0) @db.Decimal(15, 2)
+  notes          String?
+  /// Set when converted to a sales order.
+  salesOrderId   String?        @unique @db.Uuid
+  createdById    String         @db.Uuid
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
+
+  customer   Customer       @relation(fields: [customerId], references: [id])
+  sales      Profile?       @relation("PreOrderSales", fields: [salesId], references: [id])
+  createdBy  Profile        @relation("PreOrderCreatedBy", fields: [createdById], references: [id])
+  salesOrder SalesOrder?    @relation(fields: [salesOrderId], references: [id])
+  items      PreOrderItem[]
+
+  @@index([customerId])
+  @@index([status, orderDate])
+  @@map("pre_orders")
+}
+
+model PreOrderItem {
+  id                String  @id @default(uuid(7)) @db.Uuid
+  preOrderId        String  @db.Uuid
+  productId         String  @db.Uuid
+  quantity          Decimal @db.Decimal(15, 3)
+  allocatedQuantity Decimal @default(0) @db.Decimal(15, 3)
+  unitPrice         Decimal @db.Decimal(15, 2)
+  discount          Decimal @default(0) @db.Decimal(15, 2)
+  lineTotal         Decimal @db.Decimal(15, 2)
+
+  preOrder PreOrder @relation(fields: [preOrderId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id])
+
+  @@index([preOrderId])
+  @@map("pre_order_items")
+}
+
+// ---------------------------------------------------------------------------
+// Sales orders
+// ---------------------------------------------------------------------------
+
+enum SalesOrderStatus {
+  draft
+  confirmed
+  /// Stock leaves the warehouse (StockMovement per item).
+  shipping
+  /// Invoice is created if there is no active invoice.
+  completed
+  cancelled
+}
+
+model SalesOrder {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  number         String           @unique
+  customerId     String           @db.Uuid
+  salesId        String?          @db.Uuid
+  warehouseId    String           @db.Uuid
+  status         SalesOrderStatus @default(draft)
+  orderDate      DateTime         @db.Date
+  includeTax     Boolean          @default(true)
+  taxRate        Decimal          @db.Decimal(5, 2)
+  subtotal       Decimal          @db.Decimal(15, 2)
+  discountAmount Decimal          @default(0) @db.Decimal(15, 2)
+  taxAmount      Decimal          @db.Decimal(15, 2)
+  total          Decimal          @db.Decimal(15, 2)
+  notes          String?
+  shippedAt      DateTime?        @db.Timestamptz(3)
+  completedAt    DateTime?        @db.Timestamptz(3)
+  createdById    String           @db.Uuid
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+
+  customer   Customer         @relation(fields: [customerId], references: [id])
+  sales      Profile?         @relation("SalesOrderSales", fields: [salesId], references: [id])
+  warehouse  Warehouse        @relation(fields: [warehouseId], references: [id])
+  createdBy  Profile          @relation("SalesOrderCreatedBy", fields: [createdById], references: [id])
+  items      SalesOrderItem[]
+  invoices   Invoice[]
+  deliveries Delivery[]
+  returns    Return[]
+  preOrder   PreOrder?
+
+  @@index([customerId])
+  @@index([salesId])
+  @@index([status, orderDate])
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  salesOrderId String  @db.Uuid
+  productId    String  @db.Uuid
+  quantity     Decimal @db.Decimal(15, 3)
+  unitPrice    Decimal @db.Decimal(15, 2)
+  discount     Decimal @default(0) @db.Decimal(15, 2)
+  lineTotal    Decimal @db.Decimal(15, 2)
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  product    Product    @relation(fields: [productId], references: [id])
+
+  @@index([salesOrderId])
+  @@index([productId])
+  @@map("sales_order_items")
+}
+
+// ---------------------------------------------------------------------------
+// Purchasing
+// ---------------------------------------------------------------------------
+
+enum PurchaseOrderStatus {
+  draft
+  ordered
+  partially_received
+  /// Stock is added to the destination warehouse via goods receipts.
+  received
+  completed
+  cancelled
+}
+
+model PurchaseOrder {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  number       String              @unique
+  supplierId   String              @db.Uuid
+  /// Destination warehouse (required).
+  warehouseId  String              @db.Uuid
+  status       PurchaseOrderStatus @default(draft)
+  orderDate    DateTime            @db.Date
+  expectedDate DateTime?           @db.Date
+  includeTax   Boolean             @default(true)
+  taxRate      Decimal             @db.Decimal(5, 2)
+  subtotal     Decimal             @db.Decimal(15, 2)
+  taxAmount    Decimal             @db.Decimal(15, 2)
+  total        Decimal             @db.Decimal(15, 2)
+  notes        String?
+  createdById  String              @db.Uuid
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+
+  supplier  Supplier            @relation(fields: [supplierId], references: [id])
+  warehouse Warehouse           @relation(fields: [warehouseId], references: [id])
+  createdBy Profile             @relation(fields: [createdById], references: [id])
+  items     PurchaseOrderItem[]
+  receipts  GoodsReceipt[]
+  returns   Return[]
+
+  @@index([supplierId])
+  @@index([status, orderDate])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  purchaseOrderId  String  @db.Uuid
+  productId        String  @db.Uuid
+  quantity         Decimal @db.Decimal(15, 3)
+  receivedQuantity Decimal @default(0) @db.Decimal(15, 3)
+  unitPrice        Decimal @db.Decimal(15, 2)
+  lineTotal        Decimal @db.Decimal(15, 2)
+
+  purchaseOrder PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product       Product            @relation(fields: [productId], references: [id])
+  receiptItems  GoodsReceiptItem[]
+
+  @@index([purchaseOrderId])
+  @@map("purchase_order_items")
+}
+
+model GoodsReceipt {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  number          String   @unique
+  purchaseOrderId String   @db.Uuid
+  warehouseId     String   @db.Uuid
+  receivedDate    DateTime @db.Date
+  notes           String?
+  receivedById    String   @db.Uuid
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  purchaseOrder PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  warehouse     Warehouse          @relation(fields: [warehouseId], references: [id])
+  receivedBy    Profile            @relation(fields: [receivedById], references: [id])
+  items         GoodsReceiptItem[]
+
+  @@index([purchaseOrderId])
+  @@map("goods_receipts")
+}
+
+model GoodsReceiptItem {
+  id                  String  @id @default(uuid(7)) @db.Uuid
+  goodsReceiptId      String  @db.Uuid
+  purchaseOrderItemId String  @db.Uuid
+  productId           String  @db.Uuid
+  quantity            Decimal @db.Decimal(15, 3)
+
+  goodsReceipt      GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+  purchaseOrderItem PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id])
+  product           Product           @relation(fields: [productId], references: [id])
+
+  @@index([goodsReceiptId])
+  @@map("goods_receipt_items")
+}
+
+// ---------------------------------------------------------------------------
+// Invoices & payments
+// ---------------------------------------------------------------------------
+
+enum InvoiceStatus {
+  unpaid
+  partial
+  paid
+  cancelled
+}
+
+model Invoice {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  number       String        @unique
+  salesOrderId String        @db.Uuid
+  customerId   String        @db.Uuid
+  status       InvoiceStatus @default(unpaid)
+  issueDate    DateTime      @db.Date
+  /// Receivable aging is computed from dueDate and (total - paidAmount).
+  dueDate      DateTime      @db.Date
+  subtotal     Decimal       @db.Decimal(15, 2)
+  taxAmount    Decimal       @db.Decimal(15, 2)
+  total        Decimal       @db.Decimal(15, 2)
+  paidAmount   Decimal       @default(0) @db.Decimal(15, 2)
+  notes        String?
+  createdById  String        @db.Uuid
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+
+  salesOrder  SalesOrder          @relation(fields: [salesOrderId], references: [id])
+  customer    Customer            @relation(fields: [customerId], references: [id])
+  createdBy   Profile             @relation(fields: [createdById], references: [id])
+  allocations PaymentAllocation[]
+
+  @@index([salesOrderId])
+  @@index([customerId, status])
+  @@index([status, dueDate])
+  @@map("invoices")
+}
+
+enum PaymentMethod {
+  transfer
+  cash
+  giro
+  lainnya
+}
+
+model Payment {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  number      String        @unique
+  customerId  String        @db.Uuid
+  paymentDate DateTime      @db.Date
+  amount      Decimal       @db.Decimal(15, 2)
+  method      PaymentMethod
+  /// Bank reference / giro number.
+  reference   String?
+  /// Path in the private `payment-proofs` bucket; served through signed URLs.
+  proofPath   String?
+  notes       String?
+  createdById String        @db.Uuid
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+
+  customer    Customer            @relation(fields: [customerId], references: [id])
+  createdBy   Profile             @relation(fields: [createdById], references: [id])
+  allocations PaymentAllocation[]
+
+  @@index([customerId, paymentDate])
+  @@map("payments")
+}
+
+/// How much of a payment goes to which invoice.
+model PaymentAllocation {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  paymentId String  @db.Uuid
+  invoiceId String  @db.Uuid
+  amount    Decimal @db.Decimal(15, 2)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@unique([paymentId, invoiceId])
+  @@index([invoiceId])
+  @@map("payment_allocations")
+}
+
+// ---------------------------------------------------------------------------
+// Deliveries
+// ---------------------------------------------------------------------------
+
+model Vehicle {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  plateNumber String   @unique
+  name        String
+  capacityKg  Decimal? @db.Decimal(10, 2)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  deliveries Delivery[]
+
+  @@map("vehicles")
+}
+
+enum DeliveryStatus {
+  pending
+  on_the_way
+  delivered
+  failed
+  cancelled
+}
+
+/// Surat jalan (delivery note).
+model Delivery {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  number        String         @unique
+  salesOrderId  String         @db.Uuid
+  driverId      String?        @db.Uuid
+  vehicleId     String?        @db.Uuid
+  status        DeliveryStatus @default(pending)
+  scheduledDate DateTime?      @db.Date
+  departedAt    DateTime?      @db.Timestamptz(3)
+  eta           DateTime?      @db.Timestamptz(3)
+  deliveredAt   DateTime?      @db.Timestamptz(3)
+  recipientName String?
+  address       String?
+  notes         String?
+  createdById   String         @db.Uuid
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id])
+  driver     Profile?   @relation("DeliveryDriver", fields: [driverId], references: [id])
+  vehicle    Vehicle?   @relation(fields: [vehicleId], references: [id])
+  createdBy  Profile    @relation("DeliveryCreatedBy", fields: [createdById], references: [id])
+
+  @@index([salesOrderId])
+  @@index([driverId, status])
+  @@index([status, scheduledDate])
+  @@map("deliveries")
+}
+
+// ---------------------------------------------------------------------------
+// Returns
+// ---------------------------------------------------------------------------
+
+enum ReturnType {
+  customer
+  supplier
+}
+
+enum ReturnStatus {
+  draft
+  approved
+  completed
+  rejected
+}
+
+model Return {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  number          String       @unique
+  type            ReturnType
+  /// Set for customer returns.
+  customerId      String?      @db.Uuid
+  salesOrderId    String?      @db.Uuid
+  /// Set for supplier returns.
+  supplierId      String?      @db.Uuid
+  purchaseOrderId String?      @db.Uuid
+  warehouseId     String       @db.Uuid
+  status          ReturnStatus @default(draft)
+  returnDate      DateTime     @db.Date
+  reason          String
+  totalAmount     Decimal      @default(0) @db.Decimal(15, 2)
+  notes           String?
+  createdById     String       @db.Uuid
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+
+  customer      Customer?      @relation(fields: [customerId], references: [id])
+  salesOrder    SalesOrder?    @relation(fields: [salesOrderId], references: [id])
+  supplier      Supplier?      @relation(fields: [supplierId], references: [id])
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+  warehouse     Warehouse      @relation(fields: [warehouseId], references: [id])
+  createdBy     Profile        @relation(fields: [createdById], references: [id])
+  items         ReturnItem[]
+
+  @@index([type, status])
+  @@index([customerId])
+  @@index([supplierId])
+  @@map("returns")
+}
+
+model ReturnItem {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  returnId  String  @db.Uuid
+  productId String  @db.Uuid
+  quantity  Decimal @db.Decimal(15, 3)
+  unitPrice Decimal @db.Decimal(15, 2)
+  lineTotal Decimal @db.Decimal(15, 2)
+  /// e.g. "rusak", "salah kirim".
+  condition String?
+
+  return  Return  @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([returnId])
+  @@map("return_items")
+}
+
+// ---------------------------------------------------------------------------
+// Sales targets, settings, numbering
+// ---------------------------------------------------------------------------
+
+model SalesTarget {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  salesId      String   @db.Uuid
+  year         Int
+  month        Int
+  targetAmount Decimal  @db.Decimal(15, 2)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  sales Profile @relation(fields: [salesId], references: [id])
+
+  @@unique([salesId, year, month])
+  @@map("sales_targets")
+}
+
+/// Key/value app settings (company profile, tax, notifications). Values are validated in code.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("settings")
+}
+
+/// Running number per document type and period, e.g. key "SO-202612" -> 37.
+/// Incremented with a single atomic upsert (see lib/document-number.ts).
+model DocumentCounter {
+  key       String   @id
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("document_counters")
+}
