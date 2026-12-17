@@ -1,8 +1,10 @@
 import { Bell, Building2, ChevronRight, KeyRound, Percent, Settings2, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { AccessDenied } from "@/components/layout/access-denied";
 import { PageHeader } from "@/components/ui/page-header";
+import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Pengaturan" };
@@ -14,14 +16,24 @@ const LATER = [
   { icon: Bell, title: "Notifikasi", description: "Stok rendah, invoice jatuh tempo." },
 ];
 
-export default async function SettingsPage() {
+export default function SettingsPage() {
+  return (
+    <>
+      <PageHeader title="Pengaturan" subtitle="Kelola akun staff dan pengaturan aplikasi." />
+      <Suspense fallback={<CardSkeleton lines={3} />}>
+        <SettingsContent />
+      </Suspense>
+    </>
+  );
+}
+
+async function SettingsContent() {
   const { user, allowed } = await checkPageAccess("pengaturan");
   if (!allowed) return <AccessDenied what="Pengaturan" />;
   const canManageStaff = await hasPermission(user.role, "pengaturan", "edit");
 
   return (
     <>
-      <PageHeader title="Pengaturan" subtitle="Kelola akun staff dan pengaturan aplikasi." />
       <div className="grid gap-4 sm:grid-cols-2">
         {canManageStaff ? (
           <SettingsLink

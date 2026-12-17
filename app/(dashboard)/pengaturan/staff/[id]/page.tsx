@@ -2,11 +2,13 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { z } from "zod";
 import { AccessDenied } from "@/components/layout/access-denied";
 import { EditStaffForm } from "@/components/staff/edit-staff-form";
 import { StaffAccountActions } from "@/components/staff/staff-account-actions";
 import { PageHeader } from "@/components/ui/page-header";
+import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ROLE_LABELS } from "@/lib/permissions";
@@ -16,7 +18,21 @@ import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Detail staff" };
 
-export default async function StaffDetailPage({ params }: PageProps<"/pengaturan/staff/[id]">) {
+export default function StaffDetailPage({ params }: PageProps<"/pengaturan/staff/[id]">) {
+  return (
+    <div className="max-w-3xl">
+      <Link href="/pengaturan/staff" className="btn btn-ghost btn-sm mb-3 -ml-2">
+        <ArrowLeft aria-hidden />
+        Staff
+      </Link>
+      <Suspense fallback={<CardSkeleton lines={8} />}>
+        <StaffDetail params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function StaffDetail({ params }: { params: Promise<{ id: string }> }) {
   const { user, allowed } = await checkPageAccess("pengaturan", "edit");
   if (!allowed) return <AccessDenied what="pengelolaan staff" />;
 
@@ -29,11 +45,7 @@ export default async function StaffDetailPage({ params }: PageProps<"/pengaturan
   const manageable = canManage(user, staff);
 
   return (
-    <div className="max-w-3xl">
-      <Link href="/pengaturan/staff" className="btn btn-ghost btn-sm mb-3 -ml-2">
-        <ArrowLeft aria-hidden />
-        Staff
-      </Link>
+    <>
       <PageHeader
         title={staff.fullName}
         subtitle={`Dibuat ${formatDate(staff.createdAt, "long")}`}
@@ -68,6 +80,6 @@ export default async function StaffDetailPage({ params }: PageProps<"/pengaturan
       ) : (
         <div className="card text-sm text-muted">Hanya owner yang dapat mengubah akun owner.</div>
       )}
-    </div>
+    </>
   );
 }

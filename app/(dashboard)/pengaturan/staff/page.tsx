@@ -8,10 +8,11 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import type { Prisma } from "@/generated/prisma/client";
 import { checkPageAccess } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { enumParam, pageParam, pagination, param } from "@/lib/list-params";
+import { type SearchParams, enumParam, pageParam, pagination, param } from "@/lib/list-params";
 import { ROLE_LABELS, ROLES } from "@/lib/permissions";
 import { initials } from "@/lib/shell";
 import { ROLE_BADGE, roleOptions } from "@/lib/staff-ui";
@@ -21,7 +22,27 @@ export const metadata: Metadata = { title: "Staff" };
 
 const STATUSES = ["aktif", "nonaktif"] as const;
 
-export default async function StaffListPage({ searchParams }: PageProps<"/pengaturan/staff">) {
+export default function StaffListPage({ searchParams }: PageProps<"/pengaturan/staff">) {
+  return (
+    <>
+      <PageHeader
+        title="Staff"
+        subtitle="Akun yang bisa masuk ke aplikasi dan role-nya."
+        actions={
+          <Link href="/pengaturan/staff/baru" className="btn btn-primary">
+            <Plus aria-hidden />
+            Tambah staff
+          </Link>
+        }
+      />
+      <Suspense fallback={<TableSkeleton />}>
+        <StaffList searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function StaffList({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { user, allowed } = await checkPageAccess("pengaturan", "edit");
   if (!allowed) return <AccessDenied what="pengelolaan staff" />;
 
@@ -63,17 +84,6 @@ export default async function StaffListPage({ searchParams }: PageProps<"/pengat
 
   return (
     <>
-      <PageHeader
-        title="Staff"
-        subtitle="Akun yang bisa masuk ke aplikasi dan role-nya."
-        actions={
-          <Link href="/pengaturan/staff/baru" className="btn btn-primary">
-            <Plus aria-hidden />
-            Tambah staff
-          </Link>
-        }
-      />
-
       <div className="card p-0">
         <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row">
           {/* useSearchParams needs a Suspense boundary under cacheComponents. */}

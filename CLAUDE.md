@@ -4,7 +4,7 @@
 
 Aplikasi web untuk distributor plastik di Indonesia. Mengelola produk (PP, PE, HD, OPP, kresek, standing pouch, roll, dll), stok multi-gudang, preorder, penjualan, pembelian, customer/toko, supplier/pabrik, sales team, pengiriman, invoice, pembayaran, piutang, retur, dan laporan.
 
-**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2 selesai: Supabase staging (region eu-west-1) sudah dimigrasi dan di-seed. Production nanti di Singapura. Commit & merge dilakukan sendiri oleh user.**
+**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2 selesai: Supabase staging (region eu-west-1) sudah dimigrasi dan di-seed. Production nanti di Singapura. Fase 3 selesai (auth, RBAC, kelola staff, e2e Playwright). Commit & merge dilakukan sendiri oleh user.**
 
 ## Cara Kerja
 
@@ -49,6 +49,7 @@ prisma.config.ts
 - Semua teks UI dalam **Bahasa Indonesia**.
 - Default **Server Component**. `'use client'` hanya untuk bagian yang interaktif.
 - Mutasi lewat server actions, dengan validasi input dan cek permission di server.
+- Page component tetap sinkron: header statis langsung, data/sesi di komponen anak dalam `<Suspense>` (instant navigation). Cek akses dengan `checkPageAccess()`, action dengan `runAction()` + `authorize()`.
 - List memakai server-side search, filter, dan pagination lewat URL query params.
 - Tidak memakai data mock atau fallback demo. Tampilkan empty state atau error state.
 - Uang dan qty memakai `Decimal`, bukan `Float`.
@@ -136,10 +137,10 @@ DIRECT_URL=     # Supabase session pooler (port 5432), untuk migration
 
 ### 3. Auth & Permission
 
-- [ ] Login/logout Supabase Auth
-- [ ] Redirect di `proxy.ts`
-- [ ] RBAC di server
-- [ ] Owner/admin membuat akun staff dengan password sementara
+- [x] Login/logout Supabase Auth
+- [x] Redirect di `proxy.ts`
+- [x] RBAC di server
+- [x] Owner/admin membuat akun staff dengan password sementara
 
 ### 4. Master Data
 
