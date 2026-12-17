@@ -16,6 +16,13 @@ updates:
       tooling:
         dependency-type: development
         update-types: ["minor", "patch"]
+    ignore:
+      # Must match the Node version we run (22). Bump on purpose together with .nvmrc.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Major TypeScript releases wait until Next.js supports them.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -24,3 +31,6 @@ updates:
       day: monday
     commit-message:
       prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
