@@ -56,3 +56,22 @@ export function withParams(
   const s = sp.toString();
   return s ? `?${s}` : "";
 }
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * A YYYY-MM-DD param as the start of that day in WIB (`end: true` gives the start of the
+ * next day, for an exclusive upper bound). Invalid dates are ignored.
+ */
+export function dateParam(
+  params: SearchParams,
+  key: string,
+  { end = false }: { end?: boolean } = {},
+): Date | undefined {
+  const v = param(params, key);
+  if (!v || !DATE_RE.test(v)) return undefined;
+  const date = new Date(`${v}T00:00:00+07:00`);
+  if (Number.isNaN(date.getTime())) return undefined;
+  if (end) date.setUTCDate(date.getUTCDate() + 1);
+  return date;
+}

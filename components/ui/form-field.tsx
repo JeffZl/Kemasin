@@ -12,10 +12,13 @@ export function Field({
   optional,
   hint,
   className,
+  inputId = field,
   children,
 }: {
   label: string;
   field: string;
+  /** When the same field appears twice on a page; the control must use the same id. */
+  inputId?: string;
   state: ActionState<unknown>;
   optional?: boolean;
   hint?: string;
@@ -24,7 +27,7 @@ export function Field({
 }) {
   return (
     <div className={className}>
-      <label htmlFor={field} className="form-label">
+      <label htmlFor={inputId} className="form-label">
         {label}
         {optional ? <span className="font-normal text-muted"> (opsional)</span> : null}
       </label>
@@ -32,7 +35,7 @@ export function Field({
       {hint && !fieldInvalid(state, field) ? (
         <p className="mt-1.5 text-xs text-muted">{hint}</p>
       ) : null}
-      <FieldError state={state} name={field} id={`${field}-error`} />
+      <FieldError state={state} name={field} id={`${inputId}-error`} />
     </div>
   );
 }
