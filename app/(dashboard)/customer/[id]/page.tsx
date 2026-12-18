@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { StatusAction } from "@/components/ui/status-action";
 import { TabLinks } from "@/components/ui/tab-links";
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type Role } from "@/generated/prisma/client";
 import { AGING_BADGES, AGING_BUCKETS, AGING_LABELS, agingBucket, daysOverdue } from "@/lib/aging";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { SEGMENT_BADGES, SEGMENT_LABELS, formatNpwp } from "@/lib/customer";
@@ -150,7 +150,7 @@ async function CustomerDetail({
 
       {tab === "piutang" ? (
         canSeeReceivables ? (
-          <ReceivablesTab customerId={id} />
+          <ReceivablesTab customerId={id} role={user.role} />
         ) : (
           <p className="card text-sm text-muted">Anda tidak memiliki akses ke data piutang.</p>
         )
@@ -322,7 +322,11 @@ async function SalesTab({ customerId }: { customerId: string }) {
   );
 }
 
-async function ReceivablesTab({ customerId }: { customerId: string }) {
+async function ReceivablesTab({ customerId, role }: { customerId: string; role: Role }) {
+  const [canSeeInvoice, canPay] = await Promise.all([
+    hasPermission(role, "invoice", "view"),
+    hasPermission(role, "pembayaran", "create"),
+  ]);
   const invoices = await db.invoice.findMany({
     where: { customerId, status: { in: ["unpaid", "partial"] } },
     orderBy: { dueDate: "asc" },
@@ -352,6 +356,14 @@ async function ReceivablesTab({ customerId }: { customerId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
+      {canPay ? (
+        <div className="flex justify-end">
+          <Link href={`/pembayaran/baru?customer=${customerId}`} className="btn btn-primary">
+            <Wallet aria-hidden />
+            Catat pembayaran
+          </Link>
+        </div>
+      ) : null}
       <section className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <div className="card-stat">
           <p className="text-xs text-muted">Total piutang</p>
@@ -382,7 +394,16 @@ async function ReceivablesTab({ customerId }: { customerId: string }) {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className="whitespace-nowrap">
-                    <span className="font-mono text-xs">{r.number}</span>
+                    {canSeeInvoice ? (
+                      <Link
+                        href={`/invoice/${r.id}`}
+                        className="font-mono text-xs font-medium text-primary-text hover:underline"
+                      >
+                        {r.number}
+                      </Link>
+                    ) : (
+                      <span className="font-mono text-xs">{r.number}</span>
+                    )}
                     <span className={cn("badge ml-2", INVOICE_STATUS[r.status].badge)}>
                       {INVOICE_STATUS[r.status].label}
                     </span>
