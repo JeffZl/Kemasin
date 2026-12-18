@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, KeyRound, LogOut } from "lucide-react";
+import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -60,9 +60,18 @@ export function UserMenu({ shell }: { shell: Promise<ShellData | null> }) {
           </div>
           <Link
             role="menuitem"
-            href="/ganti-password"
+            href="/akun"
             onClick={() => setOpen(false)}
             className="mt-1 flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-foreground hover:bg-surface-hover"
+          >
+            <UserRound className="size-4 text-subtle" aria-hidden />
+            Akun saya
+          </Link>
+          <Link
+            role="menuitem"
+            href="/ganti-password"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-foreground hover:bg-surface-hover"
           >
             <KeyRound className="size-4 text-subtle" aria-hidden />
             Ganti password

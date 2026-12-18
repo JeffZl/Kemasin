@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
 import { jakartaToday } from "@/lib/dates";
+import { defaultWarehouse } from "@/lib/form-defaults";
+import { getGeneralSettings } from "@/lib/settings";
 import { type SearchParams, param } from "@/lib/list-params";
 import { getOrderFormOptions } from "@/lib/queries/sales-orders";
 
@@ -34,7 +36,11 @@ export default function NewSalesOrderPage({ searchParams }: PageProps<"/penjuala
 async function NewSalesOrder({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { allowed } = await checkPageAccess("penjualan", "create");
   if (!allowed) return <AccessDenied what="pembuatan SO" />;
-  const [options, params] = await Promise.all([getOrderFormOptions(), searchParams]);
+  const [options, params, general] = await Promise.all([
+    getOrderFormOptions(),
+    searchParams,
+    getGeneralSettings(),
+  ]);
   const customerId = param(params, "customer");
 
   return (
@@ -47,7 +53,7 @@ async function NewSalesOrder({ searchParams }: { searchParams: Promise<SearchPar
       cancelHref="/penjualan"
       initial={{
         customerId: options.customers.some((c) => c.id === customerId) ? customerId! : "",
-        warehouseId: options.warehouses.length === 1 ? options.warehouses[0].id : "",
+        warehouseId: defaultWarehouse(options.warehouses, general.defaultWarehouseId),
         orderDate: jakartaToday(),
         includeTax: options.tax.includeTaxByDefault,
         discountAmount: "",
