@@ -3,6 +3,7 @@
 import { Plus, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useId, useState } from "react";
+import { createPreOrderAction, updatePreOrderAction } from "@/app/actions/pre-orders";
 import { createSalesOrderAction, updateSalesOrderAction } from "@/app/actions/sales-orders";
 import { FieldError, FormMessage, SubmitButton, fieldInvalid } from "@/components/ui/form";
 import { Field } from "@/components/ui/form-field";
@@ -25,9 +26,14 @@ export type SalesOrderFormInitial = {
   discountAmount: string;
   notes: string;
   items: OrderLine[];
+  /** Preorders only. */
+  eta?: string;
+  downPayment?: string;
 };
 
 type Props = {
+  /** A preorder adds an ETA and a down payment; the lines and totals work the same. */
+  kind?: "sales" | "preorder";
   orderId?: string;
   initial: SalesOrderFormInitial;
   customers: {
@@ -47,7 +53,13 @@ type Props = {
 
 const EMPTY_LINE: OrderLine = { productId: "", quantity: "1", unitPrice: "", discount: "" };
 
+const ACTIONS = {
+  sales: { create: createSalesOrderAction, update: updateSalesOrderAction },
+  preorder: { create: createPreOrderAction, update: updatePreOrderAction },
+};
+
 export function SalesOrderForm({
+  kind = "sales",
   orderId,
   initial,
   customers,
@@ -58,7 +70,7 @@ export function SalesOrderForm({
   cancelHref,
 }: Props) {
   const [state, formAction] = useActionState<ActionState, FormData>(
-    orderId ? updateSalesOrderAction : createSalesOrderAction,
+    orderId ? ACTIONS[kind].update : ACTIONS[kind].create,
     IDLE,
   );
   const [header, setHeader] = useState({
@@ -67,7 +79,10 @@ export function SalesOrderForm({
     orderDate: initial.orderDate,
     discountAmount: initial.discountAmount,
     notes: initial.notes,
+    eta: initial.eta ?? "",
+    downPayment: initial.downPayment ?? "",
   });
+  const preorder = kind === "preorder";
   const [includeTax, setIncludeTax] = useState(initial.includeTax);
   // Stable keys so React keeps each row's inputs when a row above is removed.
   const keyPrefix = useId();
@@ -133,7 +148,14 @@ export function SalesOrderForm({
       <input type="hidden" name="items" value={items} />
 
       <div className="card flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
+        <div
+          className={cn(
+            "grid gap-4",
+            preorder
+              ? "sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]"
+              : "sm:grid-cols-[2fr_1fr_1fr]",
+          )}
+        >
           <Field label="Customer" field="customerId" state={state}>
             <select {...headerInput("customerId")}>
               <option value="">Pilih customer</option>
@@ -154,9 +176,18 @@ export function SalesOrderForm({
               ))}
             </select>
           </Field>
-          <Field label="Tanggal SO" field="orderDate" state={state}>
+          <Field
+            label={preorder ? "Tanggal preorder" : "Tanggal SO"}
+            field="orderDate"
+            state={state}
+          >
             <input {...headerInput("orderDate")} type="date" />
           </Field>
+          {preorder ? (
+            <Field label="Perkiraan barang ada" field="eta" state={state} optional>
+              <input {...headerInput("eta")} type="date" />
+            </Field>
+          ) : null}
         </div>
         {customer ? (
           <p className="text-sm text-muted" data-testid="customer-terms">
@@ -168,7 +199,7 @@ export function SalesOrderForm({
             <span className="text-foreground">
               {customer.paymentTermDays > 0 ? `${customer.paymentTermDays} hari` : "tunai"}
             </span>
-            . Limit dicek saat SO dikonfirmasi.
+            . Limit dicek saat {preorder ? "preorder dikonversi ke SO" : "SO dikonfirmasi"}.
           </p>
         ) : null}
       </div>
@@ -350,6 +381,27 @@ export function SalesOrderForm({
               strong
             />
           </div>
+          {preorder ? (
+            <>
+              <div className="flex items-center justify-between gap-4 text-sm">
+                <label htmlFor="downPayment" className="text-muted">
+                  DP (Rp)
+                </label>
+                <input
+                  {...headerInput("downPayment")}
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  className="form-input w-36 text-right"
+                />
+              </div>
+              <FieldError state={state} name="downPayment" id="downPayment-error" />
+              <p className="text-xs text-muted">
+                DP dicatat sebagai pembayaran saat preorder dikonfirmasi.
+              </p>
+            </>
+          ) : null}
           {totalsError ? <p className="text-xs text-danger-text">{totalsError}</p> : null}
         </div>
       </div>

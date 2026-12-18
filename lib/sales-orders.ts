@@ -4,6 +4,8 @@ import { ActionError } from "@/lib/action-state";
 import type { CurrentUser } from "@/lib/auth";
 import { addDays, jakartaToday, toDateColumn } from "@/lib/dates";
 import { nextDocumentNumber } from "@/lib/document-number";
+import { invoiceStatusFor } from "@/lib/payment-rules";
+import { downPaymentApplied } from "@/lib/pre-order-rules";
 import { getCreditExposure } from "@/lib/queries/customers";
 import {
   type SalesOrderStep,
@@ -160,7 +162,7 @@ export async function completeSalesOrder(tx: Tx, id: string, user: CurrentUser) 
   if (active > 0) return;
 
   const issueDate = toDateColumn(jakartaToday());
-  await tx.invoice.create({
+  const invoice = await tx.invoice.create({
     data: {
       number: await nextDocumentNumber(tx, "invoice"),
       salesOrderId: id,
@@ -172,6 +174,43 @@ export async function completeSalesOrder(tx: Tx, id: string, user: CurrentUser) 
       taxAmount: order.taxAmount,
       total: order.total,
       createdById: user.id,
+    },
+    select: { id: true, total: true },
+  });
+  await applyDownPayment(tx, id, invoice);
+}
+
+/**
+ * An order converted from a preorder: the preorder's down payment, kept unallocated
+ * since confirmation, now pays the new invoice (up to its total).
+ */
+async function applyDownPayment(
+  tx: Tx,
+  salesOrderId: string,
+  invoice: { id: string; total: Prisma.Decimal },
+) {
+  const preOrder = await tx.preOrder.findUnique({
+    where: { salesOrderId },
+    select: { downPaymentId: true },
+  });
+  if (!preOrder?.downPaymentId) return;
+  const [payment] = await tx.$queryRaw<{ amount: Prisma.Decimal }[]>`
+    SELECT "amount" FROM "payments" WHERE "id" = ${preOrder.downPaymentId}::uuid FOR UPDATE`;
+  if (!payment) return;
+  const used = await tx.paymentAllocation.aggregate({
+    where: { paymentId: preOrder.downPaymentId },
+    _sum: { amount: true },
+  });
+  const amount = downPaymentApplied(payment.amount.minus(used._sum.amount ?? 0), invoice.total);
+  if (amount.lte(0)) return;
+  await tx.paymentAllocation.create({
+    data: { paymentId: preOrder.downPaymentId, invoiceId: invoice.id, amount: amount.toFixed() },
+  });
+  await tx.invoice.update({
+    where: { id: invoice.id },
+    data: {
+      paidAmount: amount.toFixed(),
+      status: invoiceStatusFor("unpaid", invoice.total, amount),
     },
   });
 }

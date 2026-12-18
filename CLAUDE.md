@@ -154,7 +154,7 @@ DIRECT_URL=     # Supabase session pooler (port 5432), untuk migration
 - [x] Penjualan
 - [ ] Preorder
 - [x] Pembelian
-- [ ] Pengiriman
+- [x] Pengiriman
 - [x] Invoice, pembayaran, piutang
 - [ ] Retur
 

@@ -1141,11 +1141,30 @@ async function seedTransactionsIn(outer: Tx, staff: Map<string, string>) {
         lines.map((l) => ({ quantity: l.qty, unitPrice: dec(l.product.sellingPrice) })),
         { includeTax: true, taxRate: DEFAULT_PPN_RATE },
       );
+      // A confirmed preorder's down payment is a payment of its own, unallocated until
+      // the converted order is invoiced.
+      const downPayment =
+        spec.dp > 0
+          ? await tx.payment.create({
+              data: {
+                number: await nextDocumentNumber(tx, "payment", orderDate),
+                customerId: customer.id,
+                paymentDate: orderDate,
+                amount: spec.dp,
+                method: "transfer",
+                reference: `DP-${randInt(100000, 999999)}`,
+                createdById: finance,
+                createdAt: at9(orderDate),
+              },
+            })
+          : null;
       await tx.preOrder.create({
         data: {
           number: await nextDocumentNumber(tx, "pre_order", orderDate),
           customerId: customer.id,
           salesId: customer.salesId,
+          warehouseId: main.id,
+          downPaymentId: downPayment?.id,
           status: spec.status,
           orderDate,
           eta: addDays(TODAY, spec.eta),

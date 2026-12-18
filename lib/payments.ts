@@ -105,6 +105,15 @@ export async function deletePayment(tx: Tx, id: string) {
   const [payment] = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "payments" WHERE "id" = ${id}::uuid FOR UPDATE`;
   if (!payment) throw new ActionError("Pembayaran tidak ditemukan.");
+  const preOrder = await tx.preOrder.findUnique({
+    where: { downPaymentId: id },
+    select: { number: true },
+  });
+  if (preOrder) {
+    throw new ActionError(
+      `Pembayaran ini DP preorder ${preOrder.number}. Batalkan preorder untuk menghapusnya.`,
+    );
+  }
   const allocations = await tx.paymentAllocation.findMany({
     where: { paymentId: id },
     select: { invoiceId: true, amount: true },
