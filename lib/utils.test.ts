@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cn, formatCurrency, formatDate, formatNumber } from "./utils";
+import { cn, formatCompactCurrency, formatCurrency, formatDate, formatNumber } from "./utils";
 
 // Intl uses non-breaking / narrow spaces; normalise for readable assertions.
 const plain = (s: string) => s.replace(/[  ]/g, " ");
@@ -78,5 +78,14 @@ describe("formatDate", () => {
     expect(formatDate(null)).toBe("-");
     expect(formatDate("")).toBe("-");
     expect(formatDate("not a date")).toBe("-");
+  });
+});
+
+describe("formatCompactCurrency", () => {
+  it("shortens large amounts the Indonesian way", () => {
+    const plain = (v: string) => v.replace(/\u00a0/g, " ");
+    expect(plain(formatCompactCurrency(25_000_000))).toBe("Rp 25 jt");
+    expect(plain(formatCompactCurrency("1234000000"))).toBe("Rp 1,2 M");
+    expect(formatCompactCurrency(null)).toBe("-");
   });
 });

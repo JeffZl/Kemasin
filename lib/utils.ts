@@ -93,3 +93,16 @@ export function formatDate(
     date,
   );
 }
+
+/** Short Rupiah for chart axes and tight spaces, e.g. `Rp 25 jt`, `Rp 1,2 M`. */
+export function formatCompactCurrency(value: NumericLike | null | undefined, fallback = "-") {
+  const n = toNumber(value);
+  if (n === null) return fallback;
+  return new Intl.NumberFormat(LOCALE, {
+    style: "currency",
+    currency: "IDR",
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(n);
+}
