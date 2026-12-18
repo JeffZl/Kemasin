@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { type ActionState, ActionError, validationError } from "@/lib/action-state";
 import { type CurrentUser, authorize } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { findOpenDelivery } from "@/lib/deliveries";
 import { toDateColumn } from "@/lib/dates";
 import { nextDocumentNumber } from "@/lib/document-number";
 import { runAction } from "@/lib/run-action";
@@ -91,6 +92,7 @@ function refresh(id?: string) {
   revalidatePath("/customer", "layout");
   revalidatePath("/stok", "layout");
   revalidatePath("/produk", "layout");
+  revalidatePath("/pengiriman", "layout");
 }
 
 export async function createSalesOrderAction(
@@ -181,6 +183,14 @@ export async function salesOrderStepAction(
     const user = await authorize("penjualan", "edit");
     await db.$transaction(
       async (tx) => {
+        if (step === "ship" || step === "complete") {
+          const open = await findOpenDelivery(tx, id);
+          if (open) {
+            throw new ActionError(
+              `SO ini dikirim lewat surat jalan ${open.number}. Proses dari halaman pengiriman.`,
+            );
+          }
+        }
         if (step === "confirm") await confirmSalesOrder(tx, id, user, reason);
         else if (step === "ship") await shipSalesOrder(tx, id, user);
         else if (step === "complete") await completeSalesOrder(tx, id, user);

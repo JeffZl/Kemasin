@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, Truck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +10,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
+import {
+  ACTIVE_DELIVERY_STATUSES,
+  OPEN_DELIVERY_STATUSES,
+  canDeliverOrder,
+} from "@/lib/delivery-rules";
+import { DELIVERY_STATUS } from "@/lib/delivery-status";
 import { UNIT_LABELS } from "@/lib/product";
 import { getCreditExposure } from "@/lib/queries/customers";
 import { canOverrideCredit, checkCredit, findShortages, isEditable } from "@/lib/sales-order-rules";
@@ -38,7 +44,7 @@ async function SalesOrderDetail({ params }: { params: Promise<{ id: string }> })
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [order, canEdit, canSeeInvoice] = await Promise.all([
+  const [order, canEdit, canSeeInvoice, canSeeDelivery, canCreateDelivery] = await Promise.all([
     db.salesOrder.findUnique({
       where: { id },
       include: {
@@ -54,13 +60,30 @@ async function SalesOrderDetail({ params }: { params: Promise<{ id: string }> })
           orderBy: { createdAt: "desc" },
           select: { id: true, number: true, status: true, dueDate: true, total: true },
         },
+        deliveries: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            scheduledDate: true,
+            driver: { select: { fullName: true } },
+          },
+        },
       },
     }),
     hasPermission(user.role, "penjualan", "edit"),
     hasPermission(user.role, "invoice", "view"),
+    hasPermission(user.role, "pengiriman", "view"),
+    hasPermission(user.role, "pengiriman", "create"),
   ]);
   if (!order) notFound();
   const status = SALES_ORDER_STATUS[order.status];
+  const open: readonly string[] = OPEN_DELIVERY_STATUSES;
+  const active: readonly string[] = ACTIVE_DELIVERY_STATUSES;
+  const openDelivery = order.deliveries.find((d) => open.includes(d.status)) ?? null;
+  const needsDelivery =
+    canDeliverOrder(order.status) && !order.deliveries.some((d) => active.includes(d.status));
 
   // What the next step would run into, computed the same way the server checks it.
   let credit: { exceededBy: string; canOverride: boolean } | null = null;
@@ -220,7 +243,38 @@ async function SalesOrderDetail({ params }: { params: Promise<{ id: string }> })
               status={order.status}
               credit={credit}
               shortages={shortages}
+              openDelivery={openDelivery && { id: openDelivery.id, number: openDelivery.number }}
             />
+          ) : null}
+          {canSeeDelivery && (order.deliveries.length > 0 || needsDelivery) ? (
+            <section className="card flex flex-col gap-3" aria-label="Pengiriman">
+              <h2 className="text-sm font-semibold text-foreground">Pengiriman</h2>
+              {order.deliveries.map((d) => (
+                <div key={d.id} className="flex flex-col gap-1 text-sm" data-testid="delivery">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/pengiriman/${d.id}`}
+                      className="font-mono text-xs font-medium text-primary-text hover:underline"
+                    >
+                      {d.number}
+                    </Link>
+                    <span className={cn("badge", DELIVERY_STATUS[d.status].badge)}>
+                      {DELIVERY_STATUS[d.status].label}
+                    </span>
+                  </div>
+                  <span className="text-muted">
+                    {formatDate(d.scheduledDate)} ·{" "}
+                    {d.driver?.fullName ?? "driver belum ditentukan"}
+                  </span>
+                </div>
+              ))}
+              {needsDelivery && canCreateDelivery ? (
+                <Link href={`/pengiriman/baru?so=${id}`} className="btn btn-secondary">
+                  <Truck aria-hidden />
+                  {order.status === "shipping" ? "Buat surat jalan ulang" : "Buat surat jalan"}
+                </Link>
+              ) : null}
+            </section>
           ) : null}
           {order.invoices.length > 0 ? (
             <section className="card flex flex-col gap-2" aria-label="Invoice">

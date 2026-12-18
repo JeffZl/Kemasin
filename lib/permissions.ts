@@ -72,7 +72,7 @@ export const ROLE_PERMISSIONS: Record<Role, PermissionMap> = {
     stok: MANAGE_EXPORT,
     preorder: VIEW,
     pembelian: ["view", "edit"], // goods receipt
-    pengiriman: ["view", "edit"],
+    pengiriman: MANAGE, // prepares delivery notes
     retur: MANAGE,
   },
 
