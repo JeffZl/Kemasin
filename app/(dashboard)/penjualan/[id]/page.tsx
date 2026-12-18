@@ -38,7 +38,7 @@ async function SalesOrderDetail({ params }: { params: Promise<{ id: string }> })
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [order, canEdit] = await Promise.all([
+  const [order, canEdit, canSeeInvoice] = await Promise.all([
     db.salesOrder.findUnique({
       where: { id },
       include: {
@@ -57,6 +57,7 @@ async function SalesOrderDetail({ params }: { params: Promise<{ id: string }> })
       },
     }),
     hasPermission(user.role, "penjualan", "edit"),
+    hasPermission(user.role, "invoice", "view"),
   ]);
   if (!order) notFound();
   const status = SALES_ORDER_STATUS[order.status];
@@ -227,7 +228,16 @@ async function SalesOrderDetail({ params }: { params: Promise<{ id: string }> })
               {order.invoices.map((inv) => (
                 <div key={inv.id} className="flex flex-col gap-1 text-sm" data-testid="invoice">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs">{inv.number}</span>
+                    {canSeeInvoice ? (
+                      <Link
+                        href={`/invoice/${inv.id}`}
+                        className="font-mono text-xs font-medium text-primary-text hover:underline"
+                      >
+                        {inv.number}
+                      </Link>
+                    ) : (
+                      <span className="font-mono text-xs">{inv.number}</span>
+                    )}
                     <span className={cn("badge", INVOICE_STATUS[inv.status].badge)}>
                       {INVOICE_STATUS[inv.status].label}
                     </span>
