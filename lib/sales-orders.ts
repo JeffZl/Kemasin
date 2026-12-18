@@ -176,7 +176,12 @@ export async function completeSalesOrder(tx: Tx, id: string, user: CurrentUser) 
   });
 }
 
+/** A cancelled order takes its waiting delivery notes with it. */
 export async function cancelSalesOrder(tx: Tx, id: string) {
   await lockSalesOrder(tx, id, "cancel");
   await tx.salesOrder.update({ where: { id }, data: { status: STEP_TARGET.cancel } });
+  await tx.delivery.updateMany({
+    where: { salesOrderId: id, status: "pending" },
+    data: { status: "cancelled" },
+  });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Ban, CheckCircle2, PackageCheck, Truck } from "lucide-react";
+import Link from "next/link";
 import { useActionState } from "react";
 import { salesOrderStepAction } from "@/app/actions/sales-orders";
 import { FormMessage, SubmitButton } from "@/components/ui/form";
@@ -15,9 +16,18 @@ type Props = {
   credit: { exceededBy: string; canOverride: boolean } | null;
   /** Lines without enough stock, when the order is waiting to ship. */
   shortages: string[];
+  /** A delivery note the order is moving through; shipping and completing happen there. */
+  openDelivery: { id: string; number: string } | null;
 };
 
-export function SalesOrderActions({ orderId, number, status, credit, shortages }: Props) {
+export function SalesOrderActions({
+  orderId,
+  number,
+  status,
+  credit,
+  shortages,
+  openDelivery,
+}: Props) {
   const [state, formAction] = useActionState(salesOrderStepAction, IDLE);
 
   const hidden = (step: string) => (
@@ -66,7 +76,17 @@ export function SalesOrderActions({ orderId, number, status, credit, shortages }
         )
       ) : null}
 
-      {status === "confirmed" ? (
+      {openDelivery && (status === "confirmed" || status === "shipping") ? (
+        <p className="rounded-lg bg-info-soft p-3 text-sm text-info-text">
+          Barang dikirim lewat surat jalan{" "}
+          <Link href={`/pengiriman/${openDelivery.id}`} className="font-mono underline">
+            {openDelivery.number}
+          </Link>
+          . Stok dan status SO mengikuti surat jalan.
+        </p>
+      ) : null}
+
+      {status === "confirmed" && !openDelivery ? (
         <form
           action={formAction}
           className="flex flex-col gap-3"
@@ -94,7 +114,7 @@ export function SalesOrderActions({ orderId, number, status, credit, shortages }
         </form>
       ) : null}
 
-      {status === "shipping" ? (
+      {status === "shipping" && !openDelivery ? (
         <form action={formAction} className="flex flex-col gap-3">
           {hidden("complete")}
           <p className="text-sm text-muted">

@@ -23,3 +23,23 @@ export function addDays(date: Date, days: number): Date {
   d.setUTCDate(d.getUTCDate() + days);
   return d;
 }
+
+/** A Date as the value of a `datetime-local` input, in WIB ("2026-12-18T14:30"). */
+export function toJakartaDateTimeInput(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+/** A `datetime-local` value typed in WIB (UTC+7, no daylight saving) as a Date. */
+export function fromJakartaDateTimeInput(value: string): Date {
+  return new Date(`${value}:00+07:00`);
+}
