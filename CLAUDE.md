@@ -4,7 +4,7 @@
 
 Aplikasi web untuk distributor plastik di Indonesia. Mengelola produk (PP, PE, HD, OPP, kresek, standing pouch, roll, dll), stok multi-gudang, preorder, penjualan, pembelian, customer/toko, supplier/pabrik, sales team, pengiriman, invoice, pembayaran, piutang, retur, dan laporan.
 
-**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2 selesai: Supabase staging (region eu-west-1) sudah dimigrasi dan di-seed. Production nanti di Singapura. Fase 3 selesai (auth, RBAC, kelola staff, e2e Playwright). Fase 4 selesai (produk, customer, supplier, stok & gudang). Fase 5 selesai (penjualan, preorder, pembelian, pengiriman, invoice/pembayaran/piutang, retur). Commit & merge dilakukan sendiri oleh user.**
+**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2 selesai: Supabase staging (region eu-west-1) sudah dimigrasi dan di-seed. Production nanti di Singapura. Fase 3 selesai (auth, RBAC, kelola staff, e2e Playwright). Fase 4 selesai (produk, customer, supplier, stok & gudang). Fase 5 selesai (penjualan, preorder, pembelian, pengiriman, invoice/pembayaran/piutang, retur). Fase 6 selesai (dashboard, laporan, sales team, pengaturan). Commit & merge dilakukan sendiri oleh user.**
 
 ## Cara Kerja
 
@@ -160,10 +160,10 @@ DIRECT_URL=     # Supabase session pooler (port 5432), untuk migration
 
 ### 6. Analitik & Pengaturan
 
-- [ ] Dashboard
-- [ ] Laporan
-- [ ] Sales Team
-- [ ] Pengaturan
+- [x] Dashboard
+- [x] Laporan
+- [x] Sales Team
+- [x] Pengaturan
 
 ### 7. Upload File
 
