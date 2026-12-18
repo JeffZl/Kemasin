@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
 import { jakartaToday } from "@/lib/dates";
+import { defaultWarehouse } from "@/lib/form-defaults";
+import { getGeneralSettings } from "@/lib/settings";
 import { type SearchParams, param } from "@/lib/list-params";
 import { getPurchaseFormOptions } from "@/lib/queries/purchase-orders";
 
@@ -34,7 +36,11 @@ export default function NewPurchaseOrderPage({ searchParams }: PageProps<"/pembe
 async function NewPurchaseOrder({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { allowed } = await checkPageAccess("pembelian", "create");
   if (!allowed) return <AccessDenied what="pembuatan PO" />;
-  const [options, params] = await Promise.all([getPurchaseFormOptions(), searchParams]);
+  const [options, params, general] = await Promise.all([
+    getPurchaseFormOptions(),
+    searchParams,
+    getGeneralSettings(),
+  ]);
   const supplierId = param(params, "supplier");
 
   return (
@@ -46,7 +52,7 @@ async function NewPurchaseOrder({ searchParams }: { searchParams: Promise<Search
       cancelHref="/pembelian"
       initial={{
         supplierId: options.suppliers.some((s) => s.id === supplierId) ? supplierId! : "",
-        warehouseId: options.warehouses.length === 1 ? options.warehouses[0].id : "",
+        warehouseId: defaultWarehouse(options.warehouses, general.defaultWarehouseId),
         orderDate: jakartaToday(),
         expectedDate: "",
         includeTax: options.tax.includeTaxByDefault,

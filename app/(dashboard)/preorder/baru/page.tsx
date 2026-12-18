@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
 import { jakartaToday } from "@/lib/dates";
+import { defaultWarehouse } from "@/lib/form-defaults";
+import { getGeneralSettings } from "@/lib/settings";
 import { type SearchParams, param } from "@/lib/list-params";
 import { getOrderFormOptions } from "@/lib/queries/sales-orders";
 
@@ -34,7 +36,11 @@ export default function NewPreOrderPage({ searchParams }: PageProps<"/preorder/b
 async function NewPreOrder({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { allowed } = await checkPageAccess("preorder", "create");
   if (!allowed) return <AccessDenied what="pembuatan preorder" />;
-  const [options, params] = await Promise.all([getOrderFormOptions(), searchParams]);
+  const [options, params, general] = await Promise.all([
+    getOrderFormOptions(),
+    searchParams,
+    getGeneralSettings(),
+  ]);
   const customerId = param(params, "customer");
 
   return (
@@ -48,7 +54,7 @@ async function NewPreOrder({ searchParams }: { searchParams: Promise<SearchParam
       cancelHref="/preorder"
       initial={{
         customerId: options.customers.some((c) => c.id === customerId) ? customerId! : "",
-        warehouseId: options.warehouses.length === 1 ? options.warehouses[0].id : "",
+        warehouseId: defaultWarehouse(options.warehouses, general.defaultWarehouseId),
         orderDate: jakartaToday(),
         eta: "",
         includeTax: options.tax.includeTaxByDefault,

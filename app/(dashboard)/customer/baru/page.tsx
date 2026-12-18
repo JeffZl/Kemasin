@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
 import { getSalesOptions } from "@/lib/queries/customers";
+import { getGeneralSettings } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Tambah customer" };
 
@@ -29,14 +30,18 @@ export default function NewCustomerPage() {
 async function NewCustomerForm() {
   const { user, allowed } = await checkPageAccess("customer", "create");
   if (!allowed) return <AccessDenied what="penambahan customer" />;
-  const salesOptions = await getSalesOptions();
+  const [salesOptions, general] = await Promise.all([getSalesOptions(), getGeneralSettings()]);
   return (
     <div className="card">
       <CustomerForm
         salesOptions={salesOptions}
         cancelHref="/customer"
         // A sales creating a customer is its sales by default.
-        initial={{ ...EMPTY_CUSTOMER, salesId: user.role === "sales" ? user.id : "" }}
+        initial={{
+          ...EMPTY_CUSTOMER,
+          salesId: user.role === "sales" ? user.id : "",
+          paymentTermDays: String(general.defaultPaymentTermDays),
+        }}
       />
     </div>
   );
