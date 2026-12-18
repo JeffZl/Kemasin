@@ -194,6 +194,7 @@ model Warehouse {
   purchaseOrders PurchaseOrder[]
   goodsReceipts  GoodsReceipt[]
   returns        Return[]
+  preOrders      PreOrder[]
 
   @@map("warehouses")
 }
@@ -346,6 +347,8 @@ model PreOrder {
   number         String         @unique
   customerId     String         @db.Uuid
   salesId        String?        @db.Uuid
+  /// Where allocated stock is reserved and the converted order ships from.
+  warehouseId    String         @db.Uuid
   status         PreOrderStatus @default(draft)
   orderDate      DateTime       @db.Date
   eta            DateTime?      @db.Date
@@ -356,6 +359,9 @@ model PreOrder {
   taxAmount      Decimal        @db.Decimal(15, 2)
   total          Decimal        @db.Decimal(15, 2)
   downPayment    Decimal        @default(0) @db.Decimal(15, 2)
+  /// The payment that recorded the down payment at confirmation. It stays unallocated
+  /// until the converted order's invoice is created, then pays that invoice.
+  downPaymentId  String?        @unique @db.Uuid
   notes          String?
   /// Set when converted to a sales order.
   salesOrderId   String?        @unique @db.Uuid
@@ -363,11 +369,13 @@ model PreOrder {
   createdAt      DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
 
-  customer   Customer       @relation(fields: [customerId], references: [id])
-  sales      Profile?       @relation("PreOrderSales", fields: [salesId], references: [id])
-  createdBy  Profile        @relation("PreOrderCreatedBy", fields: [createdById], references: [id])
-  salesOrder SalesOrder?    @relation(fields: [salesOrderId], references: [id])
-  items      PreOrderItem[]
+  customer          Customer       @relation(fields: [customerId], references: [id])
+  warehouse         Warehouse      @relation(fields: [warehouseId], references: [id])
+  downPaymentRecord Payment?       @relation(fields: [downPaymentId], references: [id])
+  sales             Profile?       @relation("PreOrderSales", fields: [salesId], references: [id])
+  createdBy         Profile        @relation("PreOrderCreatedBy", fields: [createdById], references: [id])
+  salesOrder        SalesOrder?    @relation(fields: [salesOrderId], references: [id])
+  items             PreOrderItem[]
 
   @@index([customerId])
   @@index([status, orderDate])
@@ -621,6 +629,7 @@ model Payment {
   customer    Customer            @relation(fields: [customerId], references: [id])
   createdBy   Profile             @relation(fields: [createdById], references: [id])
   allocations PaymentAllocation[]
+  preOrder    PreOrder?
 
   @@index([customerId, paymentDate])
   @@map("payments")
