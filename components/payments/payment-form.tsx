@@ -4,6 +4,7 @@ import Decimal from "decimal.js";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { recordPaymentAction } from "@/app/actions/payments";
+import { FileField } from "@/components/ui/file-field";
 import { FieldError, FormMessage, SubmitButton, fieldInvalid } from "@/components/ui/form";
 import { Field } from "@/components/ui/form-field";
 import { type ActionState, IDLE } from "@/lib/action-state";
@@ -42,6 +43,7 @@ function parse(value: string): Decimal | null {
 export function PaymentForm({ customers, invoices, today, initial }: Props) {
   const [state, formAction] = useActionState<ActionState, FormData>(recordPaymentAction, IDLE);
   const preset = invoices.find((i) => i.id === initial.invoiceId);
+  const [busy, setBusy] = useState(false);
   const [customerId, setCustomerId] = useState(preset?.customerId ?? initial.customerId);
   const [fields, setFields] = useState({
     paymentDate: today,
@@ -265,14 +267,22 @@ export function PaymentForm({ customers, invoices, today, initial }: Props) {
         </div>
       ) : null}
 
-      <div className="card">
+      <div className="card grid gap-4 sm:grid-cols-2">
         <Field label="Catatan" field="notes" state={state} optional>
           <textarea {...input("notes")} rows={3} />
         </Field>
+        <div>
+          <span className="form-label">
+            Bukti pembayaran <span className="font-normal text-muted">(opsional)</span>
+          </span>
+          <FileField id="proof" name="proof" kind="paymentProof" onBusyChange={setBusy} />
+        </div>
       </div>
 
       <div className="flex gap-2">
-        <SubmitButton pendingText="Menyimpan…">Simpan pembayaran</SubmitButton>
+        <SubmitButton pendingText="Menyimpan…" disabled={busy}>
+          Simpan pembayaran
+        </SubmitButton>
         <Link href="/pembayaran" className="btn btn-secondary">
           Batal
         </Link>

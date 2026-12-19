@@ -1,4 +1,4 @@
-import { ArrowLeft, ImageIcon, Pencil, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Pencil, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,6 +6,7 @@ import { type ReactNode, Suspense } from "react";
 import { z } from "zod";
 import { setProductActiveAction } from "@/app/actions/products";
 import { AccessDenied } from "@/components/layout/access-denied";
+import { ProductPhoto } from "@/components/products/product-photo";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { StatusAction } from "@/components/ui/status-action";
@@ -13,6 +14,7 @@ import { TabLinks } from "@/components/ui/tab-links";
 import type { Prisma } from "@/generated/prisma/client";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { productPhotoSrc } from "@/lib/files";
 import { type SearchParams, enumParam } from "@/lib/list-params";
 import { MATERIAL_LABELS, UNIT_LABELS, calculateMargin, isLowStock } from "@/lib/product";
 import { MOVEMENT_TYPE_LABELS, REFERENCE_TYPE_LABELS } from "@/lib/stock";
@@ -127,10 +129,12 @@ async function ProductDetail({
             </dl>
           </div>
           <div className="flex flex-col gap-6">
-            <div className="card flex flex-col items-center gap-2 py-8 text-center text-sm text-muted">
-              <ImageIcon className="size-8" aria-hidden />
-              Upload foto produk tersedia di fase berikutnya.
-            </div>
+            <ProductPhoto
+              id={id}
+              name={product.name}
+              url={productPhotoSrc(product.photoPath)}
+              canEdit={canEdit}
+            />
             {canDelete ? (
               <StatusAction
                 id={id}

@@ -103,6 +103,7 @@ async function PaymentList({ searchParams }: { searchParams: Promise<SearchParam
       amount: true,
       method: true,
       reference: true,
+      proofPath: true,
       customer: { select: { name: true } },
       _count: { select: { allocations: true } },
     },
@@ -167,6 +168,11 @@ async function PaymentList({ searchParams }: { searchParams: Promise<SearchParam
                       >
                         {p.number}
                       </Link>
+                      {p.proofPath ? (
+                        <span className="badge badge-secondary ml-2" data-testid="has-proof">
+                          Bukti
+                        </span>
+                      ) : null}
                     </td>
                     <td className="whitespace-nowrap text-muted">{formatDate(p.paymentDate)}</td>
                     <td>{p.customer.name}</td>
