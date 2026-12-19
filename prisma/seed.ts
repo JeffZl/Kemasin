@@ -1124,14 +1124,14 @@ async function seedTransactionsIn(outer: Tx, staff: Map<string, string>) {
       customer: 5,
       status: "confirmed",
       days: 10,
-      dp: 5_000_000,
+      dpShare: 0.3,
       eta: 14,
       items: [
         ["SP-1625-TRS", 40],
         ["SP-1220-KRF", 30],
       ],
     },
-    { customer: 9, status: "draft", days: 3, dp: 0, eta: 21, items: [["RL-PE-50", 15]] },
+    { customer: 9, status: "draft", days: 3, dpShare: 0, eta: 21, items: [["RL-PE-50", 15]] },
   ] as const) {
     const orderDate = daysAgo(spec.days);
     const customer = customers[spec.customer];
@@ -1142,22 +1142,22 @@ async function seedTransactionsIn(outer: Tx, staff: Map<string, string>) {
         { includeTax: true, taxRate: DEFAULT_PPN_RATE },
       );
       // A confirmed preorder's down payment is a payment of its own, unallocated until
-      // the converted order is invoiced.
-      const downPayment =
-        spec.dp > 0
-          ? await tx.payment.create({
-              data: {
-                number: await nextDocumentNumber(tx, "payment", orderDate),
-                customerId: customer.id,
-                paymentDate: orderDate,
-                amount: spec.dp,
-                method: "transfer",
-                reference: `DP-${randInt(100000, 999999)}`,
-                createdById: finance,
-                createdAt: at9(orderDate),
-              },
-            })
-          : null;
+      // the converted order is invoiced. It is a share of the total, never more than it.
+      const dp = totals.total.times(spec.dpShare).dividedBy(1000).floor().times(1000);
+      const downPayment = dp.gt(0)
+        ? await tx.payment.create({
+            data: {
+              number: await nextDocumentNumber(tx, "payment", orderDate),
+              customerId: customer.id,
+              paymentDate: orderDate,
+              amount: dp,
+              method: "transfer",
+              reference: `DP-${randInt(100000, 999999)}`,
+              createdById: finance,
+              createdAt: at9(orderDate),
+            },
+          })
+        : null;
       await tx.preOrder.create({
         data: {
           number: await nextDocumentNumber(tx, "pre_order", orderDate),
@@ -1173,7 +1173,7 @@ async function seedTransactionsIn(outer: Tx, staff: Map<string, string>) {
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
           total: totals.total,
-          downPayment: spec.dp,
+          downPayment: dp,
           createdById: customer.salesId ?? owner,
           createdAt: at9(orderDate),
           items: {

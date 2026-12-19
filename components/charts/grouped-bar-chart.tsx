@@ -13,8 +13,8 @@ const M = { top: 24, right: 8, bottom: 28, left: 64 };
 const GAP = 2;
 
 /**
- * Up to two Rupiah series per month as side-by-side bars on one axis. The legend names
- * the series; the last month carries the only value labels; each month has a tooltip.
+ * Up to two Rupiah series per month as side-by-side bars on one axis. With two series a
+ * legend names them; the last month carries the only value labels; each month has a tooltip.
  */
 export function GroupedBarChart({
   series,
@@ -44,14 +44,16 @@ export function GroupedBarChart({
 
   return (
     <figure className="flex flex-col gap-3">
-      <figcaption className="flex flex-wrap items-center gap-4 text-xs text-muted">
-        {series.map((name, i) => (
-          <span key={name} className="flex items-center gap-1.5">
-            <span className={cn("size-2.5 rounded-sm", SERIES_BG[i])} aria-hidden />
-            {name}
-          </span>
-        ))}
-      </figcaption>
+      {series.length > 1 ? (
+        <figcaption className="flex flex-wrap items-center gap-4 text-xs text-muted">
+          {series.map((name, i) => (
+            <span key={name} className="flex items-center gap-1.5">
+              <span className={cn("size-2.5 rounded-sm", SERIES_BG[i])} aria-hidden />
+              {name}
+            </span>
+          ))}
+        </figcaption>
+      ) : null}
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
         {ticks.map((t) => (
           <g key={t}>
