@@ -283,3 +283,11 @@
     @apply bg-primary-soft text-primary-text hover:bg-primary-soft [&_svg]:text-primary-text;
   }
 }
+
+/* Scrollable without a visible scrollbar (e.g. tab bars on narrow screens). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
