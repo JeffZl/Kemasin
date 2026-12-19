@@ -4,6 +4,7 @@ import { ActionError } from "@/lib/action-state";
 import type { CurrentUser } from "@/lib/auth";
 import { jakartaToday, toDateColumn } from "@/lib/dates";
 import { nextDocumentNumber } from "@/lib/document-number";
+import { notifyPaymentReceived } from "@/lib/notifications";
 import {
   allocateOldestFirst,
   checkAllocations,
@@ -101,6 +102,7 @@ export async function recordPayment(
       data: { paidAmount: paid, status: invoiceStatusFor(inv.status, inv.total, paid) },
     });
   }
+  await notifyPaymentReceived(tx, payment.id, user.id);
   return { ...payment, allocations: result.allocations.length };
 }
 

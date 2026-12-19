@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tidak ada koneksi · SJP</title>
+    <link rel="icon" href="/icons/icon-192.png" />
+    <style>
+      /* Same values as the light and dark tokens in app/globals.css. */
+      :root {
+        color-scheme: light dark;
+        --background: #f6f7f9;
+        --surface: #ffffff;
+        --border: #e4e7ec;
+        --foreground: #101828;
+        --muted: #667085;
+        --primary: #2563eb;
+        --on-primary: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #0c111d;
+          --surface: #161b26;
+          --border: #262d3b;
+          --foreground: #f2f4f7;
+          --muted: #94a3b8;
+        }
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        background: var(--background);
+        color: var(--foreground);
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 24rem;
+        text-align: center;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 2rem 1.5rem;
+      }
+      img {
+        width: 3rem;
+        height: 3rem;
+        border-radius: 0.75rem;
+      }
+      h1 {
+        font-size: 1.125rem;
+        margin: 1rem 0 0.5rem;
+      }
+      p {
+        color: var(--muted);
+        font-size: 0.875rem;
+        line-height: 1.5;
+        margin: 0 0 1.25rem;
+      }
+      button {
+        font: inherit;
+        font-size: 0.875rem;
+        font-weight: 500;
+        border: 0;
+        border-radius: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: var(--primary);
+        color: var(--on-primary);
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>Tidak ada koneksi internet</h1>
+      <p>
+        SJP butuh koneksi untuk menampilkan data terbaru. Periksa jaringan Anda, lalu coba lagi.
+      </p>
+      <button type="button" onclick="location.reload()">Coba lagi</button>
+    </main>
+    <script>
+      window.addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>

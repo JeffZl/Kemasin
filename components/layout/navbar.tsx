@@ -3,6 +3,8 @@
 import { Menu } from "lucide-react";
 import { Suspense } from "react";
 import type { ShellData } from "@/lib/shell";
+import { InstallButton } from "./install-button";
+import { NotificationBell } from "./notification-bell";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 
@@ -27,7 +29,12 @@ export function Navbar({ shell, onOpenMenu }: NavbarProps) {
       <span className="text-sm font-semibold text-foreground lg:hidden">SJP</span>
 
       <div className="ml-auto flex items-center gap-3">
+        <InstallButton />
         <ThemeToggle />
+        {/* Reads the URL to refresh on navigation, so it streams in after the static shell. */}
+        <Suspense fallback={<span className="size-9" aria-hidden />}>
+          <NotificationBell />
+        </Suspense>
         <Suspense
           fallback={<span className="size-8 animate-pulse rounded-full bg-surface-hover" />}
         >

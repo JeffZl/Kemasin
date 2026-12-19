@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ServiceWorker } from "@/components/layout/service-worker";
 import { SIDEBAR_INIT_SCRIPT } from "@/lib/sidebar-state";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -20,6 +21,16 @@ export const metadata: Metadata = {
     template: "%s · SJP",
   },
   description: "Sistem manajemen distributor plastik.",
+  applicationName: "SJP",
+  appleWebApp: { capable: true, title: "SJP", statusBarStyle: "default" },
+};
+
+// Browser and installed-app title bar, matching the light and dark surfaces.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#161b26" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -33,7 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + SIDEBAR_INIT_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }

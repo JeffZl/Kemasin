@@ -87,6 +87,7 @@ model Profile {
   deliveriesCreated  Delivery[]      @relation("DeliveryCreatedBy")
   returns            Return[]
   stockMovements     StockMovement[]
+  notifications      Notification[]
 
   @@index([role])
   @@map("profiles")
@@ -809,4 +810,43 @@ model DocumentCounter {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   @@map("document_counters")
+}
+
+// ---------------------------------------------------------------------------
+// In-app notifications
+// ---------------------------------------------------------------------------
+
+enum NotificationKind {
+  so_confirmed
+  delivery_assigned
+  delivery_delivered
+  delivery_failed
+  invoice_created
+  goods_received
+  payment_received
+  low_stock
+  invoice_due_soon
+  invoice_overdue
+}
+
+/// One message for one user, created in the same transaction as the event it reports.
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @db.Uuid
+  kind      NotificationKind
+  title     String
+  body      String?
+  /// Page inside the app that the notification opens.
+  href      String
+  /// Set for reminders sent at most once per user, e.g. "invoice_overdue:<invoice id>".
+  dedupeKey String?
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
 }

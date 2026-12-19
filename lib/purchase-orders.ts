@@ -4,6 +4,7 @@ import { ActionError } from "@/lib/action-state";
 import type { CurrentUser } from "@/lib/auth";
 import { fromDateColumn, jakartaToday, toDateColumn } from "@/lib/dates";
 import { nextDocumentNumber } from "@/lib/document-number";
+import { notifyGoodsReceived } from "@/lib/notifications";
 import {
   type PurchaseOrderStep,
   STEP_TARGET,
@@ -184,5 +185,11 @@ export async function receiveGoods(tx: Tx, input: ReceiveInput, user: CurrentUse
     where: { id },
     data: { status: plan.fullyReceived ? "received" : "partially_received" },
   });
+  await notifyGoodsReceived(
+    tx,
+    id,
+    { number: receipt.number, fullyReceived: plan.fullyReceived },
+    user.id,
+  );
   return { id: receipt.id, number: receipt.number, fullyReceived: plan.fullyReceived };
 }

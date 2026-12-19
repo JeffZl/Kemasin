@@ -5,6 +5,7 @@ import { ActionError } from "@/lib/action-state";
 import type { CurrentUser } from "@/lib/auth";
 import { jakartaToday, toDateColumn } from "@/lib/dates";
 import { nextDocumentNumber } from "@/lib/document-number";
+import { notifyLowStock } from "@/lib/notifications";
 import { invoiceStatusFor } from "@/lib/payment-rules";
 import { lockPurchaseOrder } from "@/lib/purchase-orders";
 import {
@@ -247,6 +248,14 @@ export async function completeReturn(tx: Tx, id: string, user: CurrentUser) {
         createdById: user.id,
       },
     });
+  }
+
+  if (!customer) {
+    await notifyLowStock(
+      tx,
+      moving.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      user.id,
+    );
   }
 
   let notes = ret.notes;
