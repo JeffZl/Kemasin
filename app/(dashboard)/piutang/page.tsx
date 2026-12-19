@@ -5,12 +5,13 @@ import { Suspense } from "react";
 import { AccessDenied } from "@/components/layout/access-denied";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { ExportButton } from "@/components/ui/export-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { AGING_LABELS } from "@/lib/aging";
-import { checkPageAccess } from "@/lib/auth";
+import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { type SearchParams, enumParam, pageParam, pagination, param } from "@/lib/list-params";
 import { getSalesOptions } from "@/lib/queries/customers";
 import { getReceivables } from "@/lib/queries/receivables";
@@ -43,10 +44,11 @@ export default function ReceivablesPage({ searchParams }: PageProps<"/piutang">)
 }
 
 async function Receivables({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const { allowed } = await checkPageAccess("piutang");
+  const { user, allowed } = await checkPageAccess("piutang");
   if (!allowed) return <AccessDenied what="modul Piutang" />;
 
   const params = await searchParams;
+  const canExport = await hasPermission(user.role, "piutang", "export");
   const q = param(params, "q");
   const salesParam = param(params, "sales");
   const salesId = salesParam && UUID_RE.test(salesParam) ? salesParam : undefined;
@@ -121,6 +123,11 @@ async function Receivables({ searchParams }: { searchParams: Promise<SearchParam
               options={[{ value: "lewat", label: "Ada yang lewat jatuh tempo" }]}
             />
           </Suspense>
+          {canExport ? (
+            <div className="sm:ml-auto">
+              <ExportButton modul="piutang" params={params} />
+            </div>
+          ) : null}
         </div>
         {rows.length === 0 ? (
           <EmptyState

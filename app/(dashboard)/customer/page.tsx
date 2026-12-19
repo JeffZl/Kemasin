@@ -5,30 +5,21 @@ import { Suspense } from "react";
 import { AccessDenied } from "@/components/layout/access-denied";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { ExportButton } from "@/components/ui/export-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { TabLinks } from "@/components/ui/tab-links";
-import type { Prisma } from "@/generated/prisma/client";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { SEGMENTS, SEGMENT_BADGES, SEGMENT_LABELS } from "@/lib/customer";
 import { db } from "@/lib/db";
-import {
-  type SearchParams,
-  enumParam,
-  pageParam,
-  pagination,
-  param,
-  withParams,
-} from "@/lib/list-params";
+import { customerFilter } from "@/lib/list-filters";
+import { type SearchParams, enumParam, pageParam, pagination, withParams } from "@/lib/list-params";
 import { getOutstanding, getSalesOptions } from "@/lib/queries/customers";
 import { cn, formatCurrency } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Customer" };
-
-const STATUSES = ["aktif", "nonaktif"] as const;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function CustomersPage({ searchParams }: PageProps<"/customer">) {
   return (
@@ -65,28 +56,9 @@ async function CustomerList({ searchParams }: { searchParams: Promise<SearchPara
   if (!allowed) return <AccessDenied what="modul Customer" />;
 
   const params = await searchParams;
-  const q = param(params, "q");
+  const canExport = await hasPermission(user.role, "customer", "export");
+  const { where, filtered } = customerFilter(params);
   const segment = enumParam(params, "segmen", SEGMENTS);
-  const salesParam = param(params, "sales");
-  const salesId = salesParam && UUID_RE.test(salesParam) ? salesParam : undefined;
-  const noSales = salesParam === "tanpa";
-  const status = enumParam(params, "status", STATUSES);
-
-  const where: Prisma.CustomerWhereInput = {
-    ...(q && {
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { code: { contains: q, mode: "insensitive" } },
-        { contactName: { contains: q, mode: "insensitive" } },
-        { city: { contains: q, mode: "insensitive" } },
-        { phone: { contains: q } },
-      ],
-    }),
-    ...(segment && { segment }),
-    ...(salesId && { salesId }),
-    ...(noSales && { salesId: null }),
-    ...(status && { isActive: status === "aktif" }),
-  };
 
   const [total, salesOptions, canSeeReceivables] = await Promise.all([
     db.customer.count({ where }),
@@ -113,7 +85,6 @@ async function CustomerList({ searchParams }: { searchParams: Promise<SearchPara
   const outstanding = canSeeReceivables
     ? await getOutstanding(customers.map((c) => c.id))
     : new Map();
-  const filtered = Boolean(q || salesId || noSales || status);
 
   return (
     <>
@@ -159,13 +130,18 @@ async function CustomerList({ searchParams }: { searchParams: Promise<SearchPara
               ]}
             />
           </Suspense>
+          {canExport ? (
+            <div className="sm:ml-auto">
+              <ExportButton modul="customer" params={params} />
+            </div>
+          ) : null}
         </div>
 
         {customers.length === 0 ? (
           <EmptyState
             icon={Users}
-            title={filtered || segment ? "Tidak ada customer yang cocok" : "Belum ada customer"}
-            description={filtered || segment ? "Ubah kata kunci, segmen, atau filter." : undefined}
+            title={filtered ? "Tidak ada customer yang cocok" : "Belum ada customer"}
+            description={filtered ? "Ubah kata kunci, segmen, atau filter." : undefined}
             className="border-0 shadow-none"
           />
         ) : (

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { DeliveryActions } from "@/components/delivery/delivery-actions";
 import { AccessDenied } from "@/components/layout/access-denied";
 import { PageHeader } from "@/components/ui/page-header";
+import { PdfButton } from "@/components/ui/pdf-button";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -84,6 +85,7 @@ async function DeliveryDetail({ params }: { params: Promise<{ id: string }> }) {
             <span className={cn("badge", status.badge)} data-testid="delivery-status">
               {status.label}
             </span>
+            {delivery.status === "cancelled" ? null : <PdfButton href={`/pengiriman/${id}/pdf`} />}
             {canChange ? (
               <Link href={`/pengiriman/${id}/edit`} className="btn btn-secondary">
                 <Pencil aria-hidden />

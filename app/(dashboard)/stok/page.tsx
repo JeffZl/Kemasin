@@ -6,6 +6,7 @@ import { AccessDenied } from "@/components/layout/access-denied";
 import { StockNav } from "@/components/stock/stock-nav";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { ExportButton } from "@/components/ui/export-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
@@ -13,15 +14,13 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { Prisma } from "@/generated/prisma/client";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { type SearchParams, enumParam, pageParam, pagination, param } from "@/lib/list-params";
+import { stockFilter } from "@/lib/list-filters";
+import { type SearchParams, pageParam, pagination } from "@/lib/list-params";
 import { UNIT_LABELS, isLowStock } from "@/lib/product";
-import { getCategoryOptions, getLowStockProductIds } from "@/lib/queries/products";
+import { getCategoryOptions } from "@/lib/queries/products";
 import { cn, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Stok" };
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const STATUSES = ["aktif", "nonaktif"] as const;
 
 export default function StockPage({ searchParams }: PageProps<"/stok">) {
   return (
@@ -59,36 +58,19 @@ async function StockOverview({ searchParams }: { searchParams: Promise<SearchPar
   if (!allowed) return <AccessDenied what="modul Stok" />;
 
   const params = await searchParams;
-  const q = param(params, "q");
-  const kategori = param(params, "kategori");
-  const categoryId = kategori && UUID_RE.test(kategori) ? kategori : undefined;
-  const gudang = param(params, "gudang");
-  const lowOnly = param(params, "stok") === "rendah";
-  const status = enumParam(params, "status", STATUSES) ?? "aktif";
-
-  const [allWarehouses, categories, lowIds, canAdjust] = await Promise.all([
-    db.warehouse.findMany({
-      where: { isActive: true },
-      orderBy: { code: "asc" },
-      select: { id: true, code: true, name: true },
-    }),
-    getCategoryOptions(),
-    lowOnly ? getLowStockProductIds() : Promise.resolve(undefined),
-    hasPermission(user.role, "stok", "create"),
-  ]);
+  const canExport = await hasPermission(user.role, "stok", "export");
+  const [allWarehouses, categories, { where, warehouseCode: gudang }, canAdjust] =
+    await Promise.all([
+      db.warehouse.findMany({
+        where: { isActive: true },
+        orderBy: { code: "asc" },
+        select: { id: true, code: true, name: true },
+      }),
+      getCategoryOptions(),
+      stockFilter(params),
+      hasPermission(user.role, "stok", "create"),
+    ]);
   const warehouses = allWarehouses.filter((w) => !gudang || w.code === gudang);
-
-  const where: Prisma.ProductWhereInput = {
-    isActive: status === "aktif",
-    ...(q && {
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { sku: { contains: q, mode: "insensitive" } },
-      ],
-    }),
-    ...(categoryId && { categoryId }),
-    ...(lowIds && { id: { in: lowIds } }),
-  };
   const total = await db.product.count({ where });
   const page = pagination(pageParam(params), total);
   const products = await db.product.findMany({
@@ -139,6 +121,11 @@ async function StockOverview({ searchParams }: { searchParams: Promise<SearchPar
             options={[{ value: "nonaktif", label: "Produk nonaktif" }]}
           />
         </Suspense>
+        {canExport ? (
+          <div className="sm:ml-auto">
+            <ExportButton modul="stok" params={params} />
+          </div>
+        ) : null}
       </div>
 
       {allWarehouses.length === 0 ? (

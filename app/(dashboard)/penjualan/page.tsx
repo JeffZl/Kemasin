@@ -6,24 +6,22 @@ import { AccessDenied } from "@/components/layout/access-denied";
 import { DateFilter } from "@/components/ui/date-filter";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { ExportButton } from "@/components/ui/export-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import type { Prisma } from "@/generated/prisma/client";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { toDateColumn } from "@/lib/dates";
-import { type SearchParams, enumParam, pageParam, pagination, param } from "@/lib/list-params";
+import { SALES_ORDER_STATUSES, salesOrderFilter } from "@/lib/list-filters";
+
+const STATUSES = SALES_ORDER_STATUSES;
+import { type SearchParams, pageParam, pagination } from "@/lib/list-params";
 import { getSalesOptions } from "@/lib/queries/customers";
 import { SALES_ORDER_STATUS } from "@/lib/sales-status";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Penjualan" };
-
-const STATUSES = ["draft", "confirmed", "shipping", "completed", "cancelled"] as const;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function SalesOrdersPage({ searchParams }: PageProps<"/penjualan">) {
   return (
@@ -56,38 +54,12 @@ async function HeaderActions() {
 }
 
 async function SalesOrderList({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const { allowed } = await checkPageAccess("penjualan");
+  const { user, allowed } = await checkPageAccess("penjualan");
   if (!allowed) return <AccessDenied what="modul Penjualan" />;
 
   const params = await searchParams;
-  const q = param(params, "q");
-  const status = enumParam(params, "status", STATUSES);
-  const salesParam = param(params, "sales");
-  const salesId = salesParam && UUID_RE.test(salesParam) ? salesParam : undefined;
-  const customerParam = param(params, "customer");
-  const customerId = customerParam && UUID_RE.test(customerParam) ? customerParam : undefined;
-  const from = param(params, "dari");
-  const to = param(params, "sampai");
-
-  const where: Prisma.SalesOrderWhereInput = {
-    ...(q && {
-      OR: [
-        { number: { contains: q, mode: "insensitive" } },
-        { customer: { name: { contains: q, mode: "insensitive" } } },
-      ],
-    }),
-    ...(status && { status }),
-    ...(salesId && { salesId }),
-    ...(customerId && { customerId }),
-    ...((from && DATE_RE.test(from)) || (to && DATE_RE.test(to))
-      ? {
-          orderDate: {
-            ...(from && DATE_RE.test(from) && { gte: toDateColumn(from) }),
-            ...(to && DATE_RE.test(to) && { lte: toDateColumn(to) }),
-          },
-        }
-      : {}),
-  };
+  const canExport = await hasPermission(user.role, "penjualan", "export");
+  const { where, filtered } = salesOrderFilter(params);
 
   const [total, salesOptions] = await Promise.all([
     db.salesOrder.count({ where }),
@@ -109,7 +81,6 @@ async function SalesOrderList({ searchParams }: { searchParams: Promise<SearchPa
       sales: { select: { fullName: true } },
     },
   });
-  const filtered = Boolean(q || status || salesId || customerId || from || to);
 
   return (
     <div className="card p-0">
@@ -131,6 +102,11 @@ async function SalesOrderList({ searchParams }: { searchParams: Promise<SearchPa
           <DateFilter name="dari" label="Dari" />
           <DateFilter name="sampai" label="Sampai" />
         </Suspense>
+        {canExport ? (
+          <div className="sm:ml-auto">
+            <ExportButton modul="penjualan" params={params} />
+          </div>
+        ) : null}
       </div>
       {orders.length === 0 ? (
         <EmptyState

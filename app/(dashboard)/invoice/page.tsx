@@ -6,25 +6,22 @@ import { AccessDenied } from "@/components/layout/access-denied";
 import { DateFilter } from "@/components/ui/date-filter";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { ExportButton } from "@/components/ui/export-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import type { Prisma } from "@/generated/prisma/client";
 import { daysOverdue } from "@/lib/aging";
-import { checkPageAccess } from "@/lib/auth";
+import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { jakartaToday, toDateColumn } from "@/lib/dates";
-import { type SearchParams, enumParam, pageParam, pagination, param } from "@/lib/list-params";
+import { INVOICE_STATUSES, invoiceFilter } from "@/lib/list-filters";
+
+const STATUSES = INVOICE_STATUSES;
+import { type SearchParams, pageParam, pagination } from "@/lib/list-params";
 import { INVOICE_STATUS } from "@/lib/sales-status";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Invoice" };
-
-const STATUSES = ["unpaid", "partial", "paid", "cancelled"] as const;
-const DUE = ["lewat", "belum"] as const;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function InvoicesPage({ searchParams }: PageProps<"/invoice">) {
   return (
@@ -38,42 +35,12 @@ export default function InvoicesPage({ searchParams }: PageProps<"/invoice">) {
 }
 
 async function InvoiceList({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const { allowed } = await checkPageAccess("invoice");
+  const { user, allowed } = await checkPageAccess("invoice");
   if (!allowed) return <AccessDenied what="modul Invoice" />;
 
   const params = await searchParams;
-  const q = param(params, "q");
-  const status = enumParam(params, "status", STATUSES);
-  const due = enumParam(params, "tempo", DUE);
-  const customerParam = param(params, "customer");
-  const customerId = customerParam && UUID_RE.test(customerParam) ? customerParam : undefined;
-  const from = param(params, "dari");
-  const to = param(params, "sampai");
-  const today = toDateColumn(jakartaToday());
-
-  const where: Prisma.InvoiceWhereInput = {
-    ...(q && {
-      OR: [
-        { number: { contains: q, mode: "insensitive" } },
-        { customer: { name: { contains: q, mode: "insensitive" } } },
-      ],
-    }),
-    ...(customerId && { customerId }),
-    ...((from && DATE_RE.test(from)) || (to && DATE_RE.test(to))
-      ? {
-          issueDate: {
-            ...(from && DATE_RE.test(from) && { gte: toDateColumn(from) }),
-            ...(to && DATE_RE.test(to) && { lte: toDateColumn(to) }),
-          },
-        }
-      : {}),
-    AND: [
-      status ? { status } : {},
-      // Due filters only make sense for invoices that still owe something.
-      due === "lewat" ? { status: { in: ["unpaid", "partial"] }, dueDate: { lt: today } } : {},
-      due === "belum" ? { status: { in: ["unpaid", "partial"] }, dueDate: { gte: today } } : {},
-    ],
-  };
+  const canExport = await hasPermission(user.role, "invoice", "export");
+  const { where, filtered } = invoiceFilter(params);
 
   const total = await db.invoice.count({ where });
   const page = pagination(pageParam(params), total);
@@ -93,7 +60,6 @@ async function InvoiceList({ searchParams }: { searchParams: Promise<SearchParam
       customer: { select: { name: true } },
     },
   });
-  const filtered = Boolean(q || status || due || customerId || from || to);
   const now = new Date();
 
   return (
@@ -122,6 +88,11 @@ async function InvoiceList({ searchParams }: { searchParams: Promise<SearchParam
           <DateFilter name="dari" label="Dari" />
           <DateFilter name="sampai" label="Sampai" />
         </Suspense>
+        {canExport ? (
+          <div className="sm:ml-auto">
+            <ExportButton modul="invoice" params={params} />
+          </div>
+        ) : null}
       </div>
       {invoices.length === 0 ? (
         <EmptyState

@@ -173,7 +173,7 @@ DIRECT_URL=     # Supabase session pooler (port 5432), untuk migration
 
 ### 8. Lanjutan
 
-- [ ] Cetak invoice dan surat jalan (PDF)
-- [ ] Export Excel
+- [x] Cetak invoice dan surat jalan (PDF)
+- [x] Export Excel
 - [ ] PWA
-- [ ] Notifikasi in-app, WhatsApp (Fonnte/Wablas), email
+- [ ] Notifikasi in-app (tanpa WhatsApp dan email)
