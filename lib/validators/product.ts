@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { PRODUCT_UNITS } from "@/lib/product";
 import { decimalString, optionalText } from "./common";
 
 export const SKU_RE = /^[A-Z0-9][A-Z0-9\-_./]*$/;
@@ -22,7 +21,7 @@ export const productSchema = z.object({
     .min(2, "Nama minimal 2 karakter.")
     .max(150, "Nama maksimal 150 karakter."),
   categoryId: z.uuid("Pilih kategori."),
-  unit: z.enum(PRODUCT_UNITS, { error: "Pilih satuan." }),
+  unitId: z.uuid("Pilih satuan."),
   size: optionalText(50, "Ukuran"),
   specification: optionalText(150, "Spesifikasi"),
   description: optionalText(1000, "Deskripsi"),
@@ -39,7 +38,7 @@ export const PRODUCT_FIELDS = [
   "sku",
   "name",
   "categoryId",
-  "unit",
+  "unitId",
   "size",
   "specification",
   "description",

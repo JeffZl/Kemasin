@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { UNIT_LABELS } from "@/lib/product";
 import { isEditable } from "@/lib/purchase-order-rules";
 import { PURCHASE_ORDER_STATUS } from "@/lib/purchase-status";
 import { cn, formatCurrency, formatDate, formatNumber } from "@/lib/utils";
@@ -170,7 +169,7 @@ async function PurchaseOrderDetail({ params }: { params: Promise<{ id: string }>
                           </span>
                         </td>
                         <td className="text-right whitespace-nowrap tabular-nums">
-                          {qty(item.quantity)} {UNIT_LABELS[item.product.unit].toLowerCase()}
+                          {qty(item.quantity)} {item.product.unit.name.toLowerCase()}
                         </td>
                         {tracksReceipt ? (
                           <td
@@ -229,7 +228,7 @@ async function PurchaseOrderDetail({ params }: { params: Promise<{ id: string }>
                       <li key={i.id} className="flex justify-between gap-4">
                         <span>{i.product.name}</span>
                         <span className="whitespace-nowrap tabular-nums">
-                          +{qty(i.quantity)} {UNIT_LABELS[i.product.unit].toLowerCase()}
+                          +{qty(i.quantity)} {i.product.unit.name.toLowerCase()}
                         </span>
                       </li>
                     ))}

@@ -1,5 +1,4 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
-import { UNIT_LABELS } from "@/lib/product";
 import type { InvoicePrint } from "@/lib/queries/print";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 import { type Column, Field, Footer, INK, Letterhead, Table, s } from "./pdf-kit";
@@ -29,7 +28,7 @@ export function InvoicePdf({ data, printedAt }: { data: InvoicePrint; printedAt:
       width: "14%",
       align: "right",
       cell: (l) =>
-        `${formatNumber(l.quantity, { maxFractionDigits: 3 })} ${UNIT_LABELS[l.product.unit].toLowerCase()}`,
+        `${formatNumber(l.quantity, { maxFractionDigits: 3 })} ${l.product.unit.name.toLowerCase()}`,
     },
     { header: "Harga", width: "18%", align: "right", cell: (l) => formatCurrency(l.unitPrice) },
     ...(hasDiscount

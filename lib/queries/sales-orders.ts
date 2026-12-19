@@ -1,6 +1,5 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { UNIT_LABELS } from "@/lib/product";
 import { getTaxSettings } from "@/lib/settings";
 
 /** Everything the order form needs to pick from: active records only. */
@@ -32,7 +31,7 @@ export async function getOrderFormOptions() {
     warehouses,
     products: products.map((p) => ({
       ...p,
-      unit: UNIT_LABELS[p.unit].toLowerCase(),
+      unit: p.unit.name.toLowerCase(),
       sellingPrice: p.sellingPrice.toString(),
     })),
     available: Object.fromEntries(

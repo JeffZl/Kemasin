@@ -16,8 +16,9 @@ let paymentUrl = "";
 test.beforeAll(async () => {
   await withDb(async (db) => {
     const c = await db.query<{ id: string }>(
-      `insert into customers (id, code, name, segment, "creditLimit", "paymentTermDays", "updatedAt")
-       values (gen_random_uuid(), $1, $2, 'retail', 0, 14, now()) returning id`,
+      `insert into customers (id, code, name, "segmentId", "creditLimit", "paymentTermDays", "updatedAt")
+       values (gen_random_uuid(), $1, $2,
+         (select id from customer_segments order by "sortOrder", name limit 1), 0, 14, now()) returning id`,
       [code, customerName],
     );
     const so = await db.query<{ id: string }>(

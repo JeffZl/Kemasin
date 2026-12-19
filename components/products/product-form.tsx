@@ -4,10 +4,11 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createProductAction, updateProductAction } from "@/app/actions/products";
-import { FormMessage, SubmitButton } from "@/components/ui/form";
+import { FormMessage, SubmitButton, fieldInvalid } from "@/components/ui/form";
 import { Field, FormSection, bindField } from "@/components/ui/form-field";
 import { type ActionState, IDLE } from "@/lib/action-state";
-import { PRODUCT_UNITS, UNIT_LABELS, calculateMargin } from "@/lib/product";
+import { calculateMargin } from "@/lib/product";
+import { ATTR_PREFIX, type FieldDef, fieldsForCategory } from "@/lib/product-field-rules";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { PRODUCT_FIELDS } from "@/lib/validators/product";
 
@@ -17,7 +18,7 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   sku: "",
   name: "",
   categoryId: "",
-  unit: "",
+  unitId: "",
   size: "",
   specification: "",
   description: "",
@@ -26,11 +27,19 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   minStock: "0",
 };
 
+type Option = { id: string; name: string };
+
 type Props = {
-  categories: { id: string; name: string }[];
+  categories: Option[];
+  /** Active units, plus the product's own unit when it was deactivated later. */
+  units: Option[];
   /** Present when editing. */
   productId?: string;
   initial?: ProductFormValues;
+  /** Active custom fields of every category; the form shows those for the chosen one. */
+  fields?: FieldDef[];
+  /** Current values of the custom fields, by field id, as form text. */
+  initialAttributes?: Record<string, string>;
   cancelHref: string;
 };
 
@@ -38,13 +47,23 @@ type Props = {
  * Create/edit form. Fields are controlled so values survive a failed submit (React
  * resets uncontrolled fields after every form action) and so the margin updates live.
  */
-export function ProductForm({ categories, productId, initial = EMPTY_PRODUCT, cancelHref }: Props) {
+export function ProductForm({
+  categories,
+  units,
+  productId,
+  initial = EMPTY_PRODUCT,
+  fields = [],
+  initialAttributes = {},
+  cancelHref,
+}: Props) {
   const [state, formAction] = useActionState<ActionState, FormData>(
     productId ? updateProductAction : createProductAction,
     IDLE,
   );
   const [values, setValues] = useState(initial);
   const input = bindField(values, setValues, state);
+  const [attributes, setAttributes] = useState(initialAttributes);
+  const extraFields = fieldsForCategory(fields, values.categoryId || null);
 
   const margin = calculateMargin(values.purchasePrice, values.sellingPrice);
   const belowCost = margin !== null && Number(margin.profit) < 0;
@@ -74,12 +93,12 @@ export function ProductForm({ categories, productId, initial = EMPTY_PRODUCT, ca
               ))}
             </select>
           </Field>
-          <Field label="Satuan" field="unit" state={state}>
-            <select {...input("unit")}>
+          <Field label="Satuan" field="unitId" state={state}>
+            <select {...input("unitId")}>
               <option value="">Pilih satuan</option>
-              {PRODUCT_UNITS.map((u) => (
-                <option key={u} value={u}>
-                  {UNIT_LABELS[u]}
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
                 </option>
               ))}
             </select>
@@ -103,6 +122,19 @@ export function ProductForm({ categories, productId, initial = EMPTY_PRODUCT, ca
         >
           <input {...input("specification")} />
         </Field>
+        {extraFields.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2" data-testid="product-extra-fields">
+            {extraFields.map((f) => (
+              <ExtraField
+                key={f.id}
+                field={f}
+                value={attributes[f.id] ?? ""}
+                state={state}
+                onChange={(v) => setAttributes((a) => ({ ...a, [f.id]: v }))}
+              />
+            ))}
+          </div>
+        ) : null}
         <Field label="Deskripsi" field="description" state={state} optional>
           <textarea {...input("description")} rows={3} />
         </Field>
@@ -181,5 +213,56 @@ function Stat({ label, value }: { label: string; value: string }) {
       <p className="text-xs opacity-80">{label}</p>
       <p className="mt-0.5 font-semibold tabular-nums">{value}</p>
     </div>
+  );
+}
+
+/** One custom field: a text box, a number box with its suffix, or a choice list. */
+function ExtraField({
+  field,
+  value,
+  state,
+  onChange,
+}: {
+  field: FieldDef;
+  value: string;
+  state: ActionState;
+  onChange: (value: string) => void;
+}) {
+  const name = `${ATTR_PREFIX}${field.id}`;
+  const common = {
+    id: name,
+    name,
+    value,
+    onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+    className: "form-input",
+    "aria-invalid": fieldInvalid(state, name) || undefined,
+    "aria-describedby": `${name}-error`,
+  };
+  return (
+    <Field
+      label={
+        field.type === "number" && field.suffix ? `${field.name} (${field.suffix})` : field.name
+      }
+      field={name}
+      state={state}
+      optional={!field.required}
+    >
+      {field.type === "choice" ? (
+        <select {...common}>
+          <option value="">{field.required ? `Pilih ${field.name.toLowerCase()}` : "-"}</option>
+          {field.options.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+          {/* A value saved before its option was removed stays selectable. */}
+          {value && !field.options.includes(value) ? <option value={value}>{value}</option> : null}
+        </select>
+      ) : field.type === "number" ? (
+        <input {...common} inputMode="decimal" />
+      ) : (
+        <input {...common} />
+      )}
+    </Field>
   );
 }

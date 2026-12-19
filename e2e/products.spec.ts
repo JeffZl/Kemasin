@@ -23,7 +23,7 @@ test("owner creates a product and sees the margin while typing", async ({ page }
   await page.getByLabel("SKU").fill(sku.toLowerCase());
   await page.getByLabel("Nama produk").fill(name);
   await page.getByLabel("Kategori").selectOption({ label: "Kantong Kresek" });
-  await page.getByLabel("Satuan").selectOption("pack");
+  await page.getByLabel("Satuan").selectOption({ label: "Pack" });
   await page.getByLabel("Harga beli (Rp)").fill("9000");
   await page.getByLabel("Harga jual (Rp)").fill("8000");
 
@@ -49,7 +49,7 @@ test("a duplicate SKU is rejected and the form keeps its values", async ({ page 
   await page.getByLabel("SKU").fill(sku);
   await page.getByLabel("Nama produk").fill("Duplikat");
   await page.getByLabel("Kategori").selectOption({ label: "Kantong Kresek" });
-  await page.getByLabel("Satuan").selectOption("pcs");
+  await page.getByLabel("Satuan").selectOption({ label: "Pcs" });
   await page.getByLabel("Harga beli (Rp)").fill("100");
   await page.getByLabel("Harga jual (Rp)").fill("200");
   await page.getByRole("button", { name: "Simpan produk" }).click();

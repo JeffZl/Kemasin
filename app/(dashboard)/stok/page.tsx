@@ -16,7 +16,7 @@ import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { stockFilter } from "@/lib/list-filters";
 import { type SearchParams, pageParam, pagination } from "@/lib/list-params";
-import { UNIT_LABELS, isLowStock } from "@/lib/product";
+import { isLowStock } from "@/lib/product";
 import { getCategoryOptions } from "@/lib/queries/products";
 import { cn, formatNumber } from "@/lib/utils";
 
@@ -173,7 +173,7 @@ async function StockOverview({ searchParams }: { searchParams: Promise<SearchPar
                           {p.name}
                         </span>
                         <span className="block font-mono text-xs text-muted">
-                          {p.sku} · {UNIT_LABELS[p.unit]}
+                          {p.sku} · {p.unit.name}
                         </span>
                       </Link>
                     </td>

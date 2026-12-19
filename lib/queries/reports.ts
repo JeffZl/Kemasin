@@ -72,7 +72,7 @@ export async function getTopProducts(from: Month, to: Month, limit = 10) {
       orders: bigint;
     }[]
   >`
-    SELECT p."id", p."sku", p."name", p."unit"::text AS unit,
+    SELECT p."id", p."sku", p."name", (SELECT u."name" FROM "units" u WHERE u."id" = p."unitId") AS unit,
       SUM(i."quantity") AS quantity, SUM(i."lineTotal") AS amount,
       COUNT(DISTINCT so."id") AS orders
     FROM "sales_order_items" i

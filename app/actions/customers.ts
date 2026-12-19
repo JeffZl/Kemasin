@@ -27,10 +27,20 @@ async function assertSales(salesId: string | null, currentSalesId?: string | nul
   }
 }
 
+/** A customer may keep a segment that was deactivated later, but new choices must be active. */
+async function assertSegment(segmentId: string, currentSegmentId?: string) {
+  if (segmentId === currentSegmentId) return;
+  const segment = await db.customerSegment.findUnique({
+    where: { id: segmentId },
+    select: { isActive: true },
+  });
+  if (!segment?.isActive) throw new ActionError("Segmen tidak aktif. Muat ulang halaman.");
+}
+
 function customerData(input: CustomerInput) {
   return {
     name: input.name,
-    segment: input.segment,
+    segmentId: input.segmentId,
     contactName: input.contactName,
     phone: input.phone,
     email: input.email,
@@ -55,6 +65,7 @@ export async function createCustomerAction(
   const result = await runAction<undefined>(async () => {
     await authorize("customer", "create");
     await assertSales(parsed.data.salesId);
+    await assertSegment(parsed.data.segmentId);
     ({ id } = await db.$transaction(async (tx) =>
       tx.customer.create({
         data: { code: await nextMasterCode(tx, "customer"), ...customerData(parsed.data) },
@@ -81,9 +92,13 @@ export async function updateCustomerAction(
 
   const result = await runAction<undefined>(async () => {
     await authorize("customer", "edit");
-    const current = await db.customer.findUnique({ where: { id }, select: { salesId: true } });
+    const current = await db.customer.findUnique({
+      where: { id },
+      select: { salesId: true, segmentId: true },
+    });
     if (!current) throw new ActionError("Customer tidak ditemukan.");
     await assertSales(parsed.data.salesId, current.salesId);
+    await assertSegment(parsed.data.segmentId, current.segmentId);
     await db.customer.update({ where: { id }, data: customerData(parsed.data) });
     return { status: "success" };
   });

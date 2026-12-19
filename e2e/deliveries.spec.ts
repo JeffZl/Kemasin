@@ -32,8 +32,9 @@ test.beforeAll(async () => {
       [productId, warehouseId],
     );
     const c = await db.query<{ id: string }>(
-      `insert into customers (id, code, name, segment, address, "creditLimit", "paymentTermDays", "updatedAt")
-       values (gen_random_uuid(), $1, $2, 'retail', $3, 0, 14, now()) returning id`,
+      `insert into customers (id, code, name, "segmentId", address, "creditLimit", "paymentTermDays", "updatedAt")
+       values (gen_random_uuid(), $1, $2,
+         (select id from customer_segments order by "sortOrder", name limit 1), $3, 0, 14, now()) returning id`,
       [code, customerName, address],
     );
     const so = await db.query<{ id: string }>(

@@ -17,13 +17,11 @@ import { AttentionItem, ListCard, ListRow, StatCard } from "@/components/dashboa
 import { TargetProgress } from "@/components/sales-team/progress";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
-import type { ProductUnit } from "@/generated/prisma/enums";
 import { getAllowedModules, requireUser } from "@/lib/auth";
 import { daysLate, greeting } from "@/lib/dashboard-rules";
 import { jakartaToday } from "@/lib/dates";
 import { DELIVERY_STATUS } from "@/lib/delivery-status";
 import { PRE_ORDER_STATUS } from "@/lib/pre-order-status";
-import { UNIT_LABELS } from "@/lib/product";
 import { PURCHASE_ORDER_STATUS } from "@/lib/purchase-status";
 import {
   countSoldOrders,
@@ -279,7 +277,7 @@ async function Dashboard() {
                 key={p.id}
                 href={see("produk") ? `/produk/${p.id}` : "/penjualan"}
                 title={p.name}
-                detail={`${formatNumber(p.quantity, { maxFractionDigits: 3 })} ${UNIT_LABELS[p.unit as ProductUnit].toLowerCase()} · ${formatNumber(p.orders)} SO`}
+                detail={`${formatNumber(p.quantity, { maxFractionDigits: 3 })} ${p.unit.toLowerCase()} · ${formatNumber(p.orders)} SO`}
                 aside={formatCurrency(p.amount)}
               />
             ))}
@@ -364,7 +362,7 @@ async function Dashboard() {
             testId="low-stock"
           >
             {lowStock.products.map((p) => {
-              const unit = UNIT_LABELS[p.unit as ProductUnit].toLowerCase();
+              const unit = p.unit.toLowerCase();
               return (
                 <ListRow
                   key={p.id}

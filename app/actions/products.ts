@@ -6,6 +6,13 @@ import { Prisma } from "@/generated/prisma/client";
 import { type ActionState, ActionError, validationError } from "@/lib/action-state";
 import { authorize } from "@/lib/auth";
 import { db } from "@/lib/db";
+import {
+  ATTR_PREFIX,
+  type Attributes,
+  fieldsForCategory,
+  mergeAttributes,
+  parseAttributes,
+} from "@/lib/product-field-rules";
 import { runAction } from "@/lib/run-action";
 import {
   type ProductInput,
@@ -27,6 +34,54 @@ const SKU_TAKEN: ActionState<never> = {
   fieldErrors: { sku: ["SKU sudah dipakai produk lain."] },
 };
 
+/** The submitted "attr.<field id>" inputs. */
+function attributeInputs(formData: FormData): Record<string, string> {
+  const raw: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) {
+    if (key.startsWith(ATTR_PREFIX) && typeof value === "string") {
+      raw[key.slice(ATTR_PREFIX.length)] = value;
+    }
+  }
+  return raw;
+}
+
+/**
+ * Checks the custom field values against the fields for the chosen category. Returns the
+ * attributes to save, or the form errors.
+ */
+async function checkAttributes(
+  categoryId: string,
+  raw: Record<string, string>,
+  stored: unknown = {},
+): Promise<{ attributes: Attributes } | { errors: ActionState<never> }> {
+  const all = await db.productField.findMany({
+    select: {
+      id: true,
+      name: true,
+      type: true,
+      options: true,
+      suffix: true,
+      required: true,
+      categoryId: true,
+      isActive: true,
+    },
+  });
+  const result = parseAttributes(fieldsForCategory(all, categoryId), raw);
+  if (!result.ok) {
+    return {
+      errors: {
+        status: "error",
+        message: "Periksa kembali isian formulir.",
+        fieldErrors: Object.fromEntries(
+          Object.entries(result.errors).map(([id, msg]) => [`${ATTR_PREFIX}${id}`, [msg]]),
+        ),
+      },
+    };
+  }
+  const inactive = new Set(all.filter((f) => !f.isActive).map((f) => f.id));
+  return { attributes: mergeAttributes(stored, inactive, result.values) };
+}
+
 async function assertCategory(categoryId: string) {
   const category = await db.category.findUnique({
     where: { id: categoryId },
@@ -35,12 +90,21 @@ async function assertCategory(categoryId: string) {
   if (!category) throw new ActionError("Kategori tidak ditemukan. Muat ulang halaman.");
 }
 
+/** A product may keep a unit that was deactivated later, but new choices must be active. */
+async function assertUnit(unitId: string, productId?: string) {
+  const unit = await db.unit.findUnique({ where: { id: unitId }, select: { isActive: true } });
+  if (!unit) throw new ActionError("Satuan tidak ditemukan. Muat ulang halaman.");
+  if (unit.isActive) return;
+  const kept = productId ? await db.product.count({ where: { id: productId, unitId } }) : 0;
+  if (kept === 0) throw new ActionError("Satuan ini sudah dinonaktifkan. Pilih satuan lain.");
+}
+
 function productData(input: ProductInput) {
   return {
     sku: input.sku,
     name: input.name,
     categoryId: input.categoryId,
-    unit: input.unit,
+    unitId: input.unitId,
     size: input.size,
     specification: input.specification,
     description: input.description,
@@ -61,8 +125,14 @@ export async function createProductAction(
   const result = await runAction<undefined>(async () => {
     await authorize("produk", "create");
     await assertCategory(parsed.data.categoryId);
+    await assertUnit(parsed.data.unitId);
+    const checked = await checkAttributes(parsed.data.categoryId, attributeInputs(formData));
+    if ("errors" in checked) return checked.errors;
     try {
-      ({ id } = await db.product.create({ data: productData(parsed.data), select: { id: true } }));
+      ({ id } = await db.product.create({
+        data: { ...productData(parsed.data), attributes: checked.attributes },
+        select: { id: true },
+      }));
     } catch (error) {
       if (isUniqueViolation(error)) return SKU_TAKEN;
       throw error;
@@ -88,8 +158,20 @@ export async function updateProductAction(
   const result = await runAction<undefined>(async () => {
     await authorize("produk", "edit");
     await assertCategory(parsed.data.categoryId);
+    await assertUnit(parsed.data.unitId, id);
+    const current = await db.product.findUnique({ where: { id }, select: { attributes: true } });
+    if (!current) throw new ActionError("Produk tidak ditemukan.");
+    const checked = await checkAttributes(
+      parsed.data.categoryId,
+      attributeInputs(formData),
+      current.attributes,
+    );
+    if ("errors" in checked) return checked.errors;
     try {
-      await db.product.update({ where: { id }, data: productData(parsed.data) });
+      await db.product.update({
+        where: { id },
+        data: { ...productData(parsed.data), attributes: checked.attributes },
+      });
     } catch (error) {
       if (isUniqueViolation(error)) return SKU_TAKEN;
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {

@@ -11,7 +11,6 @@ import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fromDateColumn, jakartaToday } from "@/lib/dates";
-import { UNIT_LABELS } from "@/lib/product";
 import { canReceive } from "@/lib/purchase-order-rules";
 
 export const metadata: Metadata = { title: "Terima barang" };
@@ -74,7 +73,7 @@ async function ReceiveGoods({ params }: { params: Promise<{ id: string }> }) {
       itemId: i.id,
       sku: i.product.sku,
       name: i.product.name,
-      unit: UNIT_LABELS[i.product.unit].toLowerCase(),
+      unit: i.product.unit.name.toLowerCase(),
       ordered: i.quantity.toString(),
       received: i.receivedQuantity.toString(),
       outstanding: i.quantity.minus(i.receivedQuantity).toString(),

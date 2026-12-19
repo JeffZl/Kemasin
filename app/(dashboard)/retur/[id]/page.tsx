@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { UNIT_LABELS } from "@/lib/product";
 import { CONDITION_LABELS, type ReturnCondition } from "@/lib/return-rules";
 import { RETURN_STATUS, RETURN_TYPE_LABELS } from "@/lib/return-status";
 import { cn, formatCurrency, formatDate, formatNumber } from "@/lib/utils";
@@ -154,7 +153,7 @@ async function ReturnDetail({ params }: { params: Promise<{ id: string }> }) {
                       </td>
                       <td className="text-right whitespace-nowrap tabular-nums">
                         {formatNumber(item.quantity, { maxFractionDigits: 3 })}{" "}
-                        {UNIT_LABELS[item.product.unit].toLowerCase()}
+                        {item.product.unit.name.toLowerCase()}
                       </td>
                       {customer ? (
                         <td className="text-muted">

@@ -13,7 +13,6 @@ import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isDriver, isEditable } from "@/lib/delivery-rules";
 import { DELIVERY_STATUS } from "@/lib/delivery-status";
-import { UNIT_LABELS } from "@/lib/product";
 import { SALES_ORDER_STATUS } from "@/lib/sales-status";
 import { cn, formatDate, formatNumber } from "@/lib/utils";
 
@@ -205,7 +204,7 @@ async function DeliveryDetail({ params }: { params: Promise<{ id: string }> }) {
                       </td>
                       <td className="text-right whitespace-nowrap tabular-nums">
                         {formatNumber(item.quantity, { maxFractionDigits: 3 })}{" "}
-                        {UNIT_LABELS[item.product.unit].toLowerCase()}
+                        {item.product.unit.name.toLowerCase()}
                       </td>
                     </tr>
                   ))}

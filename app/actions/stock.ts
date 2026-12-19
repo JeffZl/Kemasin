@@ -6,6 +6,7 @@ import { type ActionState, ActionError, validationError } from "@/lib/action-sta
 import { authorize } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { notifyLowStock } from "@/lib/notifications";
+import { assertQuantitiesFitUnits } from "@/lib/units";
 import { runAction } from "@/lib/run-action";
 import { planAdjustment } from "@/lib/stock-adjustment";
 import { formatNumber } from "@/lib/utils";
@@ -57,6 +58,7 @@ export async function adjustStockAction(
       });
       const [locked] = await tx.$queryRaw<{ quantity: Prisma.Decimal; reserved: Prisma.Decimal }[]>`
         SELECT "quantity", "reserved" FROM "stocks" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      await assertQuantitiesFitUnits(tx, [{ productId, quantity: countedQuantity }]);
       const plan = planAdjustment(locked.quantity, locked.reserved, countedQuantity);
       if (!plan.ok) throw new ActionError(plan.message);
 

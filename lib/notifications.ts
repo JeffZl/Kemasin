@@ -10,7 +10,6 @@ import {
 } from "@/lib/notification-rules";
 import { PAYMENT_METHOD_LABELS } from "@/lib/payment-rules";
 import type { Role } from "@/lib/permissions";
-import { UNIT_LABELS } from "@/lib/product";
 import { getNotificationSettings } from "@/lib/settings";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 
@@ -269,7 +268,7 @@ export async function notifyLowStock(
       "low_stock",
       {
         title: `Stok ${p.name} di bawah minimum`,
-        body: `Sisa ${qty(now)} ${UNIT_LABELS[p.unit]}, minimum ${qty(p.minStock)}`,
+        body: `Sisa ${qty(now)} ${p.unit.name}, minimum ${qty(p.minStock)}`,
         href: `/produk/${p.id}?tab=stok`,
       },
       { actorId },

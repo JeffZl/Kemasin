@@ -1,5 +1,4 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
-import { UNIT_LABELS } from "@/lib/product";
 import type { DeliveryNotePrint } from "@/lib/queries/print";
 import { formatDate, formatNumber } from "@/lib/utils";
 import { type Column, Field, Footer, INK, Letterhead, Table, s } from "./pdf-kit";
@@ -16,7 +15,7 @@ const COLUMNS: Column<Line>[] = [
     align: "right",
     cell: (l) => formatNumber(l.quantity, { maxFractionDigits: 3 }),
   },
-  { header: "Satuan", width: "12%", cell: (l) => UNIT_LABELS[l.product.unit] },
+  { header: "Satuan", width: "12%", cell: (l) => l.product.unit.name },
 ];
 
 const SIGNERS = ["Pengirim (gudang)", "Driver", "Penerima"];

@@ -14,7 +14,6 @@ import { jakartaToday } from "@/lib/dates";
 import { PAYMENT_METHOD_LABELS } from "@/lib/payment-rules";
 import { isEditable } from "@/lib/pre-order-rules";
 import { PRE_ORDER_STATUS } from "@/lib/pre-order-status";
-import { UNIT_LABELS } from "@/lib/product";
 import { canOverrideCredit } from "@/lib/sales-order-rules";
 import { SALES_ORDER_STATUS } from "@/lib/sales-status";
 import { cn, formatCurrency, formatDate, formatNumber } from "@/lib/utils";
@@ -194,7 +193,7 @@ async function PreOrderDetail({ params }: { params: Promise<{ id: string }> }) {
                 </thead>
                 <tbody>
                   {order.items.map((item) => {
-                    const unit = UNIT_LABELS[item.product.unit].toLowerCase();
+                    const unit = item.product.unit.name.toLowerCase();
                     const full = item.allocatedQuantity.gte(item.quantity);
                     return (
                       <tr key={item.id} data-testid="preorder-line">

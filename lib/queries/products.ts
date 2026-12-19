@@ -30,3 +30,30 @@ export async function getLowStockProductIds(): Promise<string[]> {
 export async function getCategoryOptions() {
   return db.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
 }
+
+/** Every custom product field in form order, with its category name. */
+export async function getProductFields() {
+  return db.productField.findMany({
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      type: true,
+      options: true,
+      suffix: true,
+      required: true,
+      categoryId: true,
+      isActive: true,
+      category: { select: { name: true } },
+    },
+  });
+}
+
+/** Active units for a product form, plus `keepId` (the product's unit) even if inactive. */
+export async function getUnitOptions(keepId?: string) {
+  return db.unit.findMany({
+    where: { OR: [{ isActive: true }, ...(keepId ? [{ id: keepId }] : [])] },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+}

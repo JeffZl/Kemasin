@@ -9,7 +9,6 @@ import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { type SearchParams, param } from "@/lib/list-params";
-import { UNIT_LABELS } from "@/lib/product";
 
 export const metadata: Metadata = { title: "Penyesuaian stok" };
 
@@ -58,7 +57,7 @@ async function Adjustment({ searchParams }: { searchParams: Promise<SearchParams
   return (
     <div className="card">
       <AdjustmentForm
-        products={products.map((p) => ({ ...p, unit: UNIT_LABELS[p.unit].toLowerCase() }))}
+        products={products.map((p) => ({ ...p, unit: p.unit.name.toLowerCase() }))}
         warehouses={warehouses}
         stock={Object.fromEntries(
           stocks.map((s) => [

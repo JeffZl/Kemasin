@@ -10,7 +10,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getCategoryOptions } from "@/lib/queries/products";
+import { asAttributes, attributeInput } from "@/lib/product-field-rules";
+import { getCategoryOptions, getProductFields, getUnitOptions } from "@/lib/queries/products";
 
 export const metadata: Metadata = { title: "Ubah produk" };
 
@@ -30,11 +31,14 @@ async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
 
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [product, categories] = await Promise.all([
-    db.product.findUnique({ where: { id } }),
-    getCategoryOptions(),
-  ]);
+  const product = await db.product.findUnique({ where: { id } });
   if (!product) notFound();
+  const [categories, units, fields] = await Promise.all([
+    getCategoryOptions(),
+    getUnitOptions(product.unitId),
+    getProductFields(),
+  ]);
+  const attributes = asAttributes(product.attributes);
 
   return (
     <>
@@ -46,13 +50,18 @@ async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
       <div className="card">
         <ProductForm
           categories={categories}
+          units={units}
+          fields={fields.filter((f) => f.isActive)}
+          initialAttributes={Object.fromEntries(
+            Object.entries(attributes).map(([k, v]) => [k, attributeInput(v)]),
+          )}
           productId={product.id}
           cancelHref={`/produk/${id}`}
           initial={{
             sku: product.sku,
             name: product.name,
             categoryId: product.categoryId,
-            unit: product.unit,
+            unitId: product.unitId,
             size: product.size ?? "",
             specification: product.specification ?? "",
             description: product.description ?? "",

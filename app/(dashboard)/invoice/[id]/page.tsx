@@ -12,7 +12,6 @@ import { daysOverdue } from "@/lib/aging";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { PAYMENT_METHOD_LABELS } from "@/lib/payment-rules";
-import { UNIT_LABELS } from "@/lib/product";
 import { INVOICE_STATUS } from "@/lib/sales-status";
 import { cn, formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 
@@ -166,7 +165,7 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
                         </span>
                       </td>
                       <td className="text-right whitespace-nowrap tabular-nums">
-                        {qty(item.quantity)} {UNIT_LABELS[item.product.unit].toLowerCase()}
+                        {qty(item.quantity)} {item.product.unit.name.toLowerCase()}
                       </td>
                       <td className="text-right whitespace-nowrap tabular-nums">
                         {formatCurrency(item.unitPrice)}

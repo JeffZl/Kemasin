@@ -7,7 +7,7 @@ import { CustomerForm, EMPTY_CUSTOMER } from "@/components/customers/customer-fo
 import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
-import { getSalesOptions } from "@/lib/queries/customers";
+import { getSalesOptions, getSegmentOptions } from "@/lib/queries/customers";
 import { getGeneralSettings } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Tambah customer" };
@@ -30,11 +30,16 @@ export default function NewCustomerPage() {
 async function NewCustomerForm() {
   const { user, allowed } = await checkPageAccess("customer", "create");
   if (!allowed) return <AccessDenied what="penambahan customer" />;
-  const [salesOptions, general] = await Promise.all([getSalesOptions(), getGeneralSettings()]);
+  const [salesOptions, segments, general] = await Promise.all([
+    getSalesOptions(),
+    getSegmentOptions(),
+    getGeneralSettings(),
+  ]);
   return (
     <div className="card">
       <CustomerForm
         salesOptions={salesOptions}
+        segments={segments}
         cancelHref="/customer"
         // A sales creating a customer is its sales by default.
         initial={{

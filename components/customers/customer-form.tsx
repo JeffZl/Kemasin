@@ -6,12 +6,11 @@ import { createCustomerAction, updateCustomerAction } from "@/app/actions/custom
 import { FormMessage, SubmitButton } from "@/components/ui/form";
 import { Field, FormSection, bindField } from "@/components/ui/form-field";
 import { type ActionState, IDLE } from "@/lib/action-state";
-import { SEGMENTS, SEGMENT_LABELS } from "@/lib/customer";
 import type { CustomerFormValues } from "@/lib/validators/customer";
 
 export const EMPTY_CUSTOMER: CustomerFormValues = {
   name: "",
-  segment: "",
+  segmentId: "",
   contactName: "",
   phone: "",
   email: "",
@@ -26,6 +25,8 @@ export const EMPTY_CUSTOMER: CustomerFormValues = {
 
 type Props = {
   salesOptions: { id: string; fullName: string; isActive: boolean }[];
+  /** Active segments, plus the customer's own segment when it was deactivated later. */
+  segments: { id: string; name: string }[];
   customerId?: string;
   initial?: CustomerFormValues;
   cancelHref: string;
@@ -33,6 +34,7 @@ type Props = {
 
 export function CustomerForm({
   salesOptions,
+  segments,
   customerId,
   initial = EMPTY_CUSTOMER,
   cancelHref,
@@ -54,12 +56,12 @@ export function CustomerForm({
           <Field label="Nama toko / perusahaan" field="name" state={state}>
             <input {...input("name")} />
           </Field>
-          <Field label="Segmen" field="segment" state={state}>
-            <select {...input("segment")}>
+          <Field label="Segmen" field="segmentId" state={state}>
+            <select {...input("segmentId")}>
               <option value="">Pilih segmen</option>
-              {SEGMENTS.map((s) => (
-                <option key={s} value={s}>
-                  {SEGMENT_LABELS[s]}
+              {segments.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
                 </option>
               ))}
             </select>

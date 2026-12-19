@@ -16,7 +16,6 @@ import {
   canDeliverOrder,
 } from "@/lib/delivery-rules";
 import { DELIVERY_STATUS } from "@/lib/delivery-status";
-import { UNIT_LABELS } from "@/lib/product";
 import { getCreditExposure } from "@/lib/queries/customers";
 import { canOverrideCredit, checkCredit, findShortages, isEditable } from "@/lib/sales-order-rules";
 import { INVOICE_STATUS, SALES_ORDER_STATUS } from "@/lib/sales-status";
@@ -196,7 +195,7 @@ async function SalesOrderDetail({ params }: { params: Promise<{ id: string }> })
                       </td>
                       <td className="text-right whitespace-nowrap tabular-nums">
                         {formatNumber(item.quantity, { maxFractionDigits: 3 })}{" "}
-                        {UNIT_LABELS[item.product.unit].toLowerCase()}
+                        {item.product.unit.name.toLowerCase()}
                       </td>
                       <td className="text-right whitespace-nowrap tabular-nums">
                         {formatCurrency(item.unitPrice)}

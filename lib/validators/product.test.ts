@@ -5,7 +5,7 @@ const valid = {
   sku: " krs-htm-24 ",
   name: "Kresek Hitam 24",
   categoryId: "0193f0a0-0000-7000-8000-000000000001",
-  unit: "pack",
+  unitId: "0193f0a0-0000-7000-8000-0000000000b1",
   size: "",
   specification: "",
   description: "",
@@ -48,7 +48,7 @@ describe("productSchema", () => {
   });
 
   it("requires category and unit", () => {
-    const r = productSchema.safeParse({ ...valid, categoryId: "", unit: "" });
-    expect(r.error?.issues.map((i) => i.path[0])).toEqual(["categoryId", "unit"]);
+    const r = productSchema.safeParse({ ...valid, categoryId: "", unitId: "" });
+    expect(r.error?.issues.map((i) => i.path[0])).toEqual(["categoryId", "unitId"]);
   });
 });

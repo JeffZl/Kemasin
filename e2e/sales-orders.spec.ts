@@ -40,8 +40,9 @@ test.beforeAll(async () => {
       [`E2E-B-${stamp}`, tightCustomer, 1000, 30],
     ] as const) {
       await db.query(
-        `insert into customers (id, code, name, segment, "creditLimit", "paymentTermDays", "updatedAt")
-         values (gen_random_uuid(), $1, $2, 'retail', $3, $4, now())`,
+        `insert into customers (id, code, name, "segmentId", "creditLimit", "paymentTermDays", "updatedAt")
+         values (gen_random_uuid(), $1, $2,
+         (select id from customer_segments order by "sortOrder", name limit 1), $3, $4, now())`,
         [code, name, limit, term],
       );
     }

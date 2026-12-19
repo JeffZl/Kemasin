@@ -5,6 +5,7 @@ import type { CurrentUser } from "@/lib/auth";
 import { fromDateColumn, jakartaToday, toDateColumn } from "@/lib/dates";
 import { nextDocumentNumber } from "@/lib/document-number";
 import { notifyGoodsReceived } from "@/lib/notifications";
+import { assertQuantitiesFitUnits } from "@/lib/units";
 import {
   type PurchaseOrderStep,
   STEP_TARGET,
@@ -114,6 +115,10 @@ export async function receiveGoods(tx: Tx, input: ReceiveInput, user: CurrentUse
     throw new ActionError(item ? `${item.product.name}: ${plan.message}` : plan.message);
   }
   const itemById = new Map(po.items.map((i) => [i.id, i]));
+  await assertQuantitiesFitUnits(
+    tx,
+    plan.lines.map((l) => ({ productId: itemById.get(l.itemId)!.productId, quantity: l.quantity })),
+  );
 
   const receivedDate = toDateColumn(input.receivedDate);
   const receipt = await tx.goodsReceipt.create({
