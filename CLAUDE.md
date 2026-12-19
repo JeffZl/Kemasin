@@ -4,7 +4,7 @@
 
 Aplikasi web untuk distributor plastik di Indonesia. Mengelola produk (PP, PE, HD, OPP, kresek, standing pouch, roll, dll), stok multi-gudang, preorder, penjualan, pembelian, customer/toko, supplier/pabrik, sales team, pengiriman, invoice, pembayaran, piutang, retur, dan laporan.
 
-**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2 selesai: Supabase staging (region eu-west-1) sudah dimigrasi dan di-seed. Production nanti di Singapura. Fase 3 selesai (auth, RBAC, kelola staff, e2e Playwright). Fase 4 selesai (produk, customer, supplier, stok & gudang). Fase 5 selesai (penjualan, preorder, pembelian, pengiriman, invoice/pembayaran/piutang, retur). Fase 6 selesai (dashboard, laporan, sales team, pengaturan). Commit & merge dilakukan sendiri oleh user.**
+**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2 selesai: Supabase staging (region eu-west-1) sudah dimigrasi dan di-seed. Production nanti di Singapura. Fase 3 selesai (auth, RBAC, kelola staff, e2e Playwright). Fase 4 selesai (produk, customer, supplier, stok & gudang). Fase 5 selesai (penjualan, preorder, pembelian, pengiriman, invoice/pembayaran/piutang, retur). Fase 6 selesai (dashboard, laporan, sales team, pengaturan). Fase 7 selesai (foto produk, bukti pembayaran). Commit & merge dilakukan sendiri oleh user.**
 
 ## Cara Kerja
 
@@ -107,6 +107,7 @@ prisma.config.ts
 - Aktifkan RLS di semua tabel schema `public`.
 - `SUPABASE_SERVICE_ROLE_KEY` hanya dipakai di server.
 - Bucket `product-photos` boleh public. Bucket `payment-proofs` harus **private** dan diakses lewat signed URL.
+- Bucket dibuat/diperbarui dengan `npm run storage:setup` (sekali per project Supabase). Upload hanya lewat server action (service role) setelah cek permission; tipe file dicek dari isi file, maks 4 MB.
 - File `.env` tidak boleh di-commit.
 
 ## Environment Variables
@@ -167,8 +168,8 @@ DIRECT_URL=     # Supabase session pooler (port 5432), untuk migration
 
 ### 7. Upload File
 
-- [ ] Foto produk
-- [ ] Bukti pembayaran
+- [x] Foto produk
+- [x] Bukti pembayaran
 
 ### 8. Lanjutan
 

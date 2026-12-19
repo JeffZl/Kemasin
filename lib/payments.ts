@@ -42,7 +42,13 @@ async function lockOpenInvoices(tx: Tx, customerId: string) {
  * Records a customer payment and splits it over open invoices: oldest first, or as the
  * user divided it. Each invoice's paid amount and status move in the same transaction.
  */
-export async function recordPayment(tx: Tx, input: PaymentInput, user: CurrentUser) {
+export async function recordPayment(
+  tx: Tx,
+  input: PaymentInput,
+  user: CurrentUser,
+  /** Already uploaded proof file, if any. */
+  proofPath: string | null = null,
+) {
   if (input.paymentDate > jakartaToday()) {
     throw new ActionError("Tanggal bayar tidak boleh di masa depan.");
   }
@@ -74,6 +80,7 @@ export async function recordPayment(tx: Tx, input: PaymentInput, user: CurrentUs
       method: input.method,
       reference: input.reference,
       notes: input.notes,
+      proofPath,
       createdById: user.id,
       allocations: {
         create: result.allocations.map((a) => ({
@@ -134,5 +141,7 @@ export async function deletePayment(tx: Tx, id: string) {
       data: { paidAmount: paid, status: invoiceStatusFor(inv.status, inv.total, paid) },
     });
   }
-  await tx.payment.delete({ where: { id } });
+  const { proofPath } = await tx.payment.delete({ where: { id }, select: { proofPath: true } });
+  // The caller deletes the stored proof once the transaction has committed.
+  return proofPath;
 }

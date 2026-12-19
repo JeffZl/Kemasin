@@ -6,10 +6,12 @@ import { type ReactNode, Suspense } from "react";
 import { z } from "zod";
 import { AccessDenied } from "@/components/layout/access-denied";
 import { DeletePayment } from "@/components/payments/delete-payment";
+import { PaymentProof } from "@/components/payments/payment-proof";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isPdfPath } from "@/lib/files";
 import { PAYMENT_METHOD_LABELS } from "@/lib/payment-rules";
 import { INVOICE_STATUS } from "@/lib/sales-status";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
@@ -36,7 +38,7 @@ async function PaymentDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [payment, canDelete, canSeeInvoice] = await Promise.all([
+  const [payment, canDelete, canEdit, canSeeInvoice] = await Promise.all([
     db.payment.findUnique({
       where: { id },
       include: {
@@ -60,6 +62,7 @@ async function PaymentDetail({ params }: { params: Promise<{ id: string }> }) {
       },
     }),
     hasPermission(user.role, "pembayaran", "delete"),
+    hasPermission(user.role, "pembayaran", "edit"),
     hasPermission(user.role, "invoice", "view"),
   ]);
   if (!payment) notFound();
@@ -159,6 +162,19 @@ async function PaymentDetail({ params }: { params: Promise<{ id: string }> }) {
           </section>
         </div>
         <div className="flex flex-col gap-6">
+          <PaymentProof
+            id={id}
+            canEdit={canEdit}
+            proof={
+              payment.proofPath
+                ? {
+                    pdf: isPdfPath(payment.proofPath),
+                    // The random file name changes with every upload.
+                    version: payment.proofPath.split("/").at(-1)!.slice(0, 8),
+                  }
+                : null
+            }
+          />
           {canDelete ? <DeletePayment id={id} number={payment.number} /> : null}
         </div>
       </div>

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccessDenied } from "@/components/layout/access-denied";
+import { ProductThumb } from "@/components/products/product-thumb";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { PageHeader } from "@/components/ui/page-header";
@@ -117,6 +118,7 @@ async function ProductList({ searchParams }: { searchParams: Promise<SearchParam
       sellingPrice: true,
       minStock: true,
       isActive: true,
+      photoPath: true,
       category: { select: { name: true } },
     },
   });
@@ -187,11 +189,14 @@ async function ProductList({ searchParams }: { searchParams: Promise<SearchParam
                 return (
                   <tr key={p.id}>
                     <td>
-                      <Link href={`/produk/${p.id}`} className="group block">
-                        <span className="block font-medium text-foreground group-hover:text-primary-text">
-                          {p.name}
+                      <Link href={`/produk/${p.id}`} className="group flex items-center gap-3">
+                        <ProductThumb path={p.photoPath} />
+                        <span className="min-w-0">
+                          <span className="block font-medium text-foreground group-hover:text-primary-text">
+                            {p.name}
+                          </span>
+                          <span className="block font-mono text-xs text-muted">{p.sku}</span>
                         </span>
-                        <span className="block font-mono text-xs text-muted">{p.sku}</span>
                       </Link>
                     </td>
                     <td className="whitespace-nowrap text-muted">{p.category.name}</td>

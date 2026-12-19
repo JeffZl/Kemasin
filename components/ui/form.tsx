@@ -50,6 +50,7 @@ const VARIANTS = {
   primary: "btn-primary",
   secondary: "btn-secondary",
   danger: "btn-danger",
+  ghost: "btn-ghost",
 } as const;
 
 export function SubmitButton({
@@ -57,15 +58,22 @@ export function SubmitButton({
   pendingText,
   variant = "primary",
   className,
+  disabled,
 }: {
   children: ReactNode;
   pendingText?: string;
   variant?: keyof typeof VARIANTS;
   className?: string;
+  /** Extra reason to block submitting, e.g. a file still being prepared. */
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={cn("btn", VARIANTS[variant], className)}>
+    <button
+      type="submit"
+      disabled={pending || disabled}
+      className={cn("btn", VARIANTS[variant], className)}
+    >
       {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
       {pending ? (pendingText ?? children) : children}
     </button>
