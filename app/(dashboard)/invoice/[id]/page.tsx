@@ -6,6 +6,7 @@ import { type ReactNode, Suspense } from "react";
 import { z } from "zod";
 import { AccessDenied } from "@/components/layout/access-denied";
 import { PageHeader } from "@/components/ui/page-header";
+import { PdfButton } from "@/components/ui/pdf-button";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { daysOverdue } from "@/lib/aging";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
@@ -86,6 +87,7 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
         actions={
           <>
             <span className={cn("badge", status.badge)}>{status.label}</span>
+            <PdfButton href={`/invoice/${id}/pdf`} />
             {canPay && open ? (
               <Link href={`/pembayaran/baru?invoice=${id}`} className="btn btn-primary">
                 <Wallet aria-hidden />

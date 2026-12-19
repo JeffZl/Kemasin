@@ -6,30 +6,22 @@ import { AccessDenied } from "@/components/layout/access-denied";
 import { DateFilter } from "@/components/ui/date-filter";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { ExportButton } from "@/components/ui/export-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import type { Prisma } from "@/generated/prisma/client";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { PURCHASE_ORDER_STATUSES, purchaseOrderFilter } from "@/lib/list-filters";
+
+const STATUSES = PURCHASE_ORDER_STATUSES;
 import { jakartaToday, toDateColumn } from "@/lib/dates";
-import { type SearchParams, enumParam, pageParam, pagination, param } from "@/lib/list-params";
+import { type SearchParams, pageParam, pagination } from "@/lib/list-params";
 import { OPEN_PO_STATUSES, PURCHASE_ORDER_STATUS } from "@/lib/purchase-status";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Pembelian" };
-
-const STATUSES = [
-  "draft",
-  "ordered",
-  "partially_received",
-  "received",
-  "completed",
-  "cancelled",
-] as const;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function PurchaseOrdersPage({ searchParams }: PageProps<"/pembelian">) {
   return (
@@ -62,35 +54,12 @@ async function HeaderActions() {
 }
 
 async function PurchaseOrderList({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const { allowed } = await checkPageAccess("pembelian");
+  const { user, allowed } = await checkPageAccess("pembelian");
   if (!allowed) return <AccessDenied what="modul Pembelian" />;
 
   const params = await searchParams;
-  const q = param(params, "q");
-  const status = enumParam(params, "status", STATUSES);
-  const supplierParam = param(params, "supplier");
-  const supplierId = supplierParam && UUID_RE.test(supplierParam) ? supplierParam : undefined;
-  const from = param(params, "dari");
-  const to = param(params, "sampai");
-
-  const where: Prisma.PurchaseOrderWhereInput = {
-    ...(q && {
-      OR: [
-        { number: { contains: q, mode: "insensitive" } },
-        { supplier: { name: { contains: q, mode: "insensitive" } } },
-      ],
-    }),
-    ...(status && { status }),
-    ...(supplierId && { supplierId }),
-    ...((from && DATE_RE.test(from)) || (to && DATE_RE.test(to))
-      ? {
-          orderDate: {
-            ...(from && DATE_RE.test(from) && { gte: toDateColumn(from) }),
-            ...(to && DATE_RE.test(to) && { lte: toDateColumn(to) }),
-          },
-        }
-      : {}),
-  };
+  const canExport = await hasPermission(user.role, "pembelian", "export");
+  const { where, filtered } = purchaseOrderFilter(params);
 
   const [total, suppliers] = await Promise.all([
     db.purchaseOrder.count({ where }),
@@ -117,7 +86,6 @@ async function PurchaseOrderList({ searchParams }: { searchParams: Promise<Searc
       warehouse: { select: { code: true } },
     },
   });
-  const filtered = Boolean(q || status || supplierId || from || to);
   const today = toDateColumn(jakartaToday());
   const open: readonly string[] = OPEN_PO_STATUSES;
 
@@ -141,6 +109,11 @@ async function PurchaseOrderList({ searchParams }: { searchParams: Promise<Searc
           <DateFilter name="dari" label="Dari" />
           <DateFilter name="sampai" label="Sampai" />
         </Suspense>
+        {canExport ? (
+          <div className="sm:ml-auto">
+            <ExportButton modul="pembelian" params={params} />
+          </div>
+        ) : null}
       </div>
       {orders.length === 0 ? (
         <EmptyState

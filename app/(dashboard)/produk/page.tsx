@@ -6,14 +6,15 @@ import { AccessDenied } from "@/components/layout/access-denied";
 import { ProductThumb } from "@/components/products/product-thumb";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { ExportButton } from "@/components/ui/export-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import type { Prisma } from "@/generated/prisma/client";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { type SearchParams, enumParam, pageParam, pagination, param } from "@/lib/list-params";
+import { productFilter } from "@/lib/list-filters";
+import { type SearchParams, pageParam, pagination } from "@/lib/list-params";
 import {
   MATERIALS,
   MATERIAL_LABELS,
@@ -21,13 +22,10 @@ import {
   calculateMargin,
   isLowStock,
 } from "@/lib/product";
-import { getCategoryOptions, getLowStockProductIds, getStockTotals } from "@/lib/queries/products";
+import { getCategoryOptions, getStockTotals } from "@/lib/queries/products";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Produk" };
-
-const STATUSES = ["aktif", "nonaktif"] as const;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function ProductsPage({ searchParams }: PageProps<"/produk">) {
   return (
@@ -76,31 +74,12 @@ async function ProductList({ searchParams }: { searchParams: Promise<SearchParam
   if (!allowed) return <AccessDenied what="modul Produk" />;
 
   const params = await searchParams;
-  const q = param(params, "q");
-  const kategori = param(params, "kategori");
-  const categoryId = kategori && UUID_RE.test(kategori) ? kategori : undefined;
-  const material = enumParam(params, "bahan", MATERIALS);
-  const status = enumParam(params, "status", STATUSES);
-  const lowOnly = param(params, "stok") === "rendah";
-
-  const [categories, canSeeCost, lowIds] = await Promise.all([
+  const canExport = await hasPermission(user.role, "produk", "export");
+  const [categories, canSeeCost, { where, filtered }] = await Promise.all([
     getCategoryOptions(),
     hasPermission(user.role, "produk", "edit"),
-    lowOnly ? getLowStockProductIds() : Promise.resolve(undefined),
+    productFilter(params),
   ]);
-
-  const where: Prisma.ProductWhereInput = {
-    ...(q && {
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { sku: { contains: q, mode: "insensitive" } },
-      ],
-    }),
-    ...(categoryId && { categoryId }),
-    ...(material && { material }),
-    ...(status && { isActive: status === "aktif" }),
-    ...(lowIds && { id: { in: lowIds } }),
-  };
 
   const total = await db.product.count({ where });
   const page = pagination(pageParam(params), total);
@@ -123,7 +102,6 @@ async function ProductList({ searchParams }: { searchParams: Promise<SearchParam
     },
   });
   const stock = await getStockTotals(products.map((p) => p.id));
-  const filtered = Boolean(q || categoryId || material || status || lowOnly);
 
   return (
     <div className="card p-0">
@@ -158,6 +136,11 @@ async function ProductList({ searchParams }: { searchParams: Promise<SearchParam
             ]}
           />
         </Suspense>
+        {canExport ? (
+          <div className="sm:ml-auto">
+            <ExportButton modul="produk" params={params} />
+          </div>
+        ) : null}
       </div>
 
       {products.length === 0 ? (

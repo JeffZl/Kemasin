@@ -4,6 +4,7 @@ import { type ReactNode, Suspense } from "react";
 import { GroupedBarChart, seriesTitle } from "@/components/charts/grouped-bar-chart";
 import { AccessDenied } from "@/components/layout/access-denied";
 import { PeriodFilter } from "@/components/reports/period-filter";
+import { ExportButton } from "@/components/ui/export-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import type { ProductUnit } from "@/generated/prisma/enums";
@@ -13,7 +14,7 @@ import { type SearchParams, param } from "@/lib/list-params";
 import { UNIT_LABELS } from "@/lib/product";
 import { getReport } from "@/lib/queries/reports";
 import { parsePeriod } from "@/lib/report-rules";
-import { monthFromIsoDate, monthLabel, monthShortLabel } from "@/lib/sales-team-rules";
+import { monthFromIsoDate, monthLabel, monthParam, monthShortLabel } from "@/lib/sales-team-rules";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Laporan" };
@@ -40,11 +41,12 @@ async function Report({ searchParams }: { searchParams: Promise<SearchParams> })
   const params = await searchParams;
   const current = monthFromIsoDate(jakartaToday());
   const { from, to } = parsePeriod(param(params, "dari"), param(params, "sampai"), current);
-  const [report, canSeeProducts, canSeeCustomers, canSeeTeam] = await Promise.all([
+  const [report, canSeeProducts, canSeeCustomers, canSeeTeam, canExport] = await Promise.all([
     getReport(from, to),
     hasPermission(user.role, "produk", "view"),
     hasPermission(user.role, "customer", "view"),
     hasPermission(user.role, "sales_team", "view"),
+    hasPermission(user.role, "laporan", "export"),
   ]);
   const period =
     from.year === to.year && from.month === to.month
@@ -56,9 +58,17 @@ async function Report({ searchParams }: { searchParams: Promise<SearchParams> })
   return (
     <div className="flex flex-col gap-6">
       <PeriodFilter from={from} to={to} current={current} />
-      <p className="-mt-2 text-sm text-muted" data-testid="report-period">
-        {period}
-      </p>
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted" data-testid="report-period">
+          {period}
+        </p>
+        {canExport ? (
+          <ExportButton
+            modul="laporan"
+            params={{ dari: monthParam(from), sampai: monthParam(to) }}
+          />
+        ) : null}
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Penjualan bersih" value={report.totals.sales} testId="total-sales" />
