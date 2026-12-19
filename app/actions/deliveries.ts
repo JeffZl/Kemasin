@@ -68,7 +68,7 @@ export async function updateDeliveryAction(
   const result = await runAction<undefined>(async () => {
     const user = await authorize("pengiriman", "edit");
     if (isDriver(user.role)) throw new ActionError("Driver tidak bisa mengubah surat jalan.");
-    await db.$transaction(async (tx) => updateDelivery(tx, id, fields));
+    await db.$transaction(async (tx) => updateDelivery(tx, id, fields, user));
     return { status: "success" };
   });
   if (result.status !== "success") return result;

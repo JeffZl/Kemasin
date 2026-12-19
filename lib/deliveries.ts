@@ -15,6 +15,7 @@ import {
   orderStepFor,
 } from "@/lib/delivery-rules";
 import { nextDocumentNumber } from "@/lib/document-number";
+import { notifyDeliveryAssigned, notifyDeliveryOutcome } from "@/lib/notifications";
 import { completeSalesOrder, lockSalesOrder, shipSalesOrder } from "@/lib/sales-orders";
 import type { DeliveryFields, DeliveryInput, DeliveryStepInput } from "@/lib/validators/delivery";
 
@@ -103,7 +104,7 @@ export async function createDelivery(tx: Tx, input: DeliveryInput, user: Current
   await checkAssignees(tx, input.driverId, input.vehicleId);
 
   const data = headerData(input);
-  return tx.delivery.create({
+  const created = await tx.delivery.create({
     data: {
       ...data,
       number: await nextDocumentNumber(tx, "delivery", data.scheduledDate),
@@ -112,9 +113,11 @@ export async function createDelivery(tx: Tx, input: DeliveryInput, user: Current
     },
     select: { id: true },
   });
+  if (input.driverId) await notifyDeliveryAssigned(tx, created.id, user.id);
+  return created;
 }
 
-export async function updateDelivery(tx: Tx, id: string, input: DeliveryFields) {
+export async function updateDelivery(tx: Tx, id: string, input: DeliveryFields, user: CurrentUser) {
   const delivery = await lockDelivery(tx, id);
   if (!isEditable(delivery.status)) {
     throw new ActionError("Surat jalan yang sudah berangkat tidak bisa diubah.");
@@ -122,6 +125,10 @@ export async function updateDelivery(tx: Tx, id: string, input: DeliveryFields) 
   await checkScheduledDate(tx, delivery.salesOrderId, input.scheduledDate);
   await checkAssignees(tx, input.driverId, input.vehicleId);
   await tx.delivery.update({ where: { id }, data: headerData(input) });
+  // Tell a newly assigned driver; a driver who keeps the trip already knows.
+  if (input.driverId && input.driverId !== delivery.driverId) {
+    await notifyDeliveryAssigned(tx, id, user.id);
+  }
 }
 
 const ORDER_INVALID: Record<"depart" | "deliver", string> = {
@@ -171,6 +178,11 @@ export async function stepDelivery(tx: Tx, input: DeliveryStepInput, user: Curre
       notes,
     },
   });
+  if (step === "deliver") {
+    await notifyDeliveryOutcome(tx, id, "delivered", user.id, input.recipientName ?? null);
+  } else if (step === "fail") {
+    await notifyDeliveryOutcome(tx, id, "failed", user.id, input.reason ?? null);
+  }
   return delivery.salesOrderId;
 }
 

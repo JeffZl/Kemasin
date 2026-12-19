@@ -1,10 +1,10 @@
-# SJP - Sistem Manajemen Distributor Plastik
+# Kemasin - Sistem Manajemen Distributor Plastik
 
 ## Deskripsi
 
 Aplikasi web untuk distributor plastik di Indonesia. Mengelola produk (PP, PE, HD, OPP, kresek, standing pouch, roll, dll), stok multi-gudang, preorder, penjualan, pembelian, customer/toko, supplier/pabrik, sales team, pengiriman, invoice, pembayaran, piutang, retur, dan laporan.
 
-**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2 selesai: Supabase staging (region eu-west-1) sudah dimigrasi dan di-seed. Production nanti di Singapura. Fase 3 selesai (auth, RBAC, kelola staff, e2e Playwright). Fase 4 selesai (produk, customer, supplier, stok & gudang). Fase 5 selesai (penjualan, preorder, pembelian, pengiriman, invoice/pembayaran/piutang, retur). Fase 6 selesai (dashboard, laporan, sales team, pengaturan). Fase 7 selesai (foto produk, bukti pembayaran). Commit & merge dilakukan sendiri oleh user.**
+**Status: Fase 0 (tooling, CI/CD Vercel) dan Fase 1 selesai. Fase 2 selesai: Supabase staging (region eu-west-1) sudah dimigrasi dan di-seed. Production nanti di Singapura. Fase 3 selesai (auth, RBAC, kelola staff, e2e Playwright). Fase 4 selesai (produk, customer, supplier, stok & gudang). Fase 5 selesai (penjualan, preorder, pembelian, pengiriman, invoice/pembayaran/piutang, retur). Fase 6 selesai (dashboard, laporan, sales team, pengaturan). Fase 7 selesai (foto produk, bukti pembayaran). Fase 8 selesai (PDF invoice/surat jalan, export Excel, PWA, notifikasi in-app). Commit & merge dilakukan sendiri oleh user.**
 
 ## Cara Kerja
 
@@ -175,5 +175,5 @@ DIRECT_URL=     # Supabase session pooler (port 5432), untuk migration
 
 - [x] Cetak invoice dan surat jalan (PDF)
 - [x] Export Excel
-- [ ] PWA
-- [ ] Notifikasi in-app (tanpa WhatsApp dan email)
+- [x] PWA
+- [x] Notifikasi in-app (tanpa WhatsApp dan email)

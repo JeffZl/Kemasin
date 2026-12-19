@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { type ActionState, ActionError, validationError } from "@/lib/action-state";
 import { authorize } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { notifyLowStock } from "@/lib/notifications";
 import { runAction } from "@/lib/run-action";
 import { planAdjustment } from "@/lib/stock-adjustment";
 import { formatNumber } from "@/lib/utils";
@@ -72,6 +73,9 @@ export async function adjustStockAction(
           createdById: user.id,
         },
       });
+      if (plan.change.isNegative()) {
+        await notifyLowStock(tx, [{ productId, quantity: plan.change.neg() }], user.id);
+      }
       return { quantity: locked.quantity, change: plan.change };
     });
 

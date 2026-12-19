@@ -4,6 +4,11 @@ import { ActionError } from "@/lib/action-state";
 import type { CurrentUser } from "@/lib/auth";
 import { addDays, jakartaToday, toDateColumn } from "@/lib/dates";
 import { nextDocumentNumber } from "@/lib/document-number";
+import {
+  notifyInvoiceCreated,
+  notifyLowStock,
+  notifySalesOrderConfirmed,
+} from "@/lib/notifications";
 import { invoiceStatusFor } from "@/lib/payment-rules";
 import { downPaymentApplied } from "@/lib/pre-order-rules";
 import { getCreditExposure } from "@/lib/queries/customers";
@@ -70,6 +75,7 @@ export async function confirmSalesOrder(
     notes = notes ? `${notes}\n${line}` : line;
   }
   await tx.salesOrder.update({ where: { id }, data: { status: STEP_TARGET.confirm, notes } });
+  await notifySalesOrderConfirmed(tx, id, user.id);
 }
 
 /**
@@ -136,6 +142,11 @@ export async function shipSalesOrder(tx: Tx, id: string, user: CurrentUser) {
     where: { id },
     data: { status: STEP_TARGET.ship, shippedAt: new Date() },
   });
+  await notifyLowStock(
+    tx,
+    order.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+    user.id,
+  );
 }
 
 /**
@@ -178,6 +189,7 @@ export async function completeSalesOrder(tx: Tx, id: string, user: CurrentUser) 
     select: { id: true, total: true },
   });
   await applyDownPayment(tx, id, invoice);
+  await notifyInvoiceCreated(tx, invoice.id, user.id);
 }
 
 /**

@@ -216,7 +216,7 @@ export function NotificationSettingsForm({
   return (
     <SettingsCard
       title="Notifikasi"
-      description="Pengiriman lewat aplikasi, WhatsApp, dan email menyusul di Fase 8; pilihan ini sudah disimpan."
+      description="Berlaku untuk notifikasi di aplikasi (ikon lonceng) dan peringatan di dashboard."
       action={formAction}
       readOnly={readOnly}
     >
@@ -230,14 +230,14 @@ export function NotificationSettingsForm({
       <Toggle
         name="overdueInvoices"
         label="Invoice jatuh tempo"
-        hint="Saat invoice mendekati atau melewati jatuh tempo."
+        hint="Saat invoice melewati jatuh tempo."
         defaultChecked={initial.overdueInvoices}
       />
       <Field
         label="Ingatkan sebelum jatuh tempo (hari)"
         field="dueSoonDays"
         state={state}
-        hint="0 berarti hanya setelah lewat jatuh tempo."
+        hint="0 berarti tanpa pengingat sebelum jatuh tempo."
         className="max-w-64"
       >
         <input {...input("dueSoonDays")} inputMode="numeric" />

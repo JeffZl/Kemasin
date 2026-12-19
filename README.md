@@ -1,4 +1,4 @@
-# SJP — Sistem Manajemen Distributor Plastik
+# Kemasin — Sistem Manajemen Distributor Plastik
 
 Web app for a plastics distributor in Indonesia: products, multi-warehouse stock, preorders, sales, purchasing, deliveries, invoices, payments, receivables, returns and reports.
 
