@@ -12,7 +12,13 @@ export function TabLinks({
   label: string;
 }) {
   return (
-    <nav aria-label={label} className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
+    // The baseline is an inset shadow, not a border, so the active underline can sit on it
+    // without overflowing. Many tabs still scroll sideways on narrow screens, without a
+    // visible scrollbar.
+    <nav
+      aria-label={label}
+      className="mb-6 scrollbar-none flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)]"
+    >
       {tabs.map((tab) => (
         <Link
           key={tab.value}
@@ -20,7 +26,7 @@ export function TabLinks({
           scroll={false}
           aria-current={tab.value === active ? "page" : undefined}
           className={cn(
-            "-mb-px border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
+            "border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
             tab.value === active
               ? "border-primary-600 text-primary-text"
               : "border-transparent text-muted hover:text-foreground",
