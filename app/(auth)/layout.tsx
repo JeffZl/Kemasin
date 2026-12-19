@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
             </span>
             <div>
               <p className="text-base font-semibold text-foreground">Kemasin</p>
-              <p className="text-sm text-muted">Sistem Manajemen Distributor Plastik</p>
+              <p className="text-sm text-muted">Sistem Manajemen Distribusi</p>
             </div>
           </div>
           {children}

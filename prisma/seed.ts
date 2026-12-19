@@ -17,7 +17,6 @@ import Decimal from "decimal.js";
 import {
   PrismaClient,
   type CustomerSegment,
-  type PlasticMaterial,
   type Prisma,
   type ProductUnit,
   type Role,
@@ -118,12 +117,24 @@ const CATEGORIES = [
   { name: "Plastik Klip", description: "Plastik klip / ziplock." },
 ];
 
+/** The demo business sells plastics; these become the product's free-text specification. */
+type Material = "pp" | "pe" | "hdpe" | "ldpe" | "opp" | "cpp" | "pet" | "lainnya";
+
+/** Same wording as the 20261219100000_product_specification migration. */
+function specification(material: Material, thickness?: number): string | null {
+  const parts = [
+    material === "lainnya" ? null : `Bahan ${material.toUpperCase()}`,
+    thickness ? `tebal ${thickness} mikron` : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
 type ProductSeed = {
   sku: string;
   name: string;
   category: string;
   unit: ProductUnit;
-  material: PlasticMaterial;
+  material: Material;
   size: string;
   thickness?: number;
   buy: number;
@@ -675,9 +686,8 @@ async function seedMasterData() {
       name: p.name,
       categoryId: categories.get(p.category)!,
       unit: p.unit,
-      material: p.material,
       size: p.size,
-      thickness: p.thickness ?? null,
+      specification: specification(p.material, p.thickness),
       purchasePrice: p.buy,
       sellingPrice: p.sell,
       minStock: p.min,

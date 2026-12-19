@@ -1,6 +1,5 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { MATERIALS } from "@/lib/product";
 import { SEGMENTS } from "@/lib/customer";
 import { PAYMENT_METHODS } from "@/lib/payment-rules";
 import { jakartaToday, toDateColumn } from "@/lib/dates";
@@ -54,7 +53,6 @@ function dateRange(params: SearchParams) {
 export async function productFilter(params: SearchParams) {
   const q = param(params, "q");
   const categoryId = uuidParam(params, "kategori");
-  const material = enumParam(params, "bahan", MATERIALS);
   const status = enumParam(params, "status", ACTIVE_STATUSES);
   const lowOnly = param(params, "stok") === "rendah";
   const lowIds = lowOnly ? await getLowStockProductIds() : undefined;
@@ -63,14 +61,14 @@ export async function productFilter(params: SearchParams) {
       OR: [
         { name: { contains: q, mode: "insensitive" } },
         { sku: { contains: q, mode: "insensitive" } },
+        { specification: { contains: q, mode: "insensitive" } },
       ],
     }),
     ...(categoryId && { categoryId }),
-    ...(material && { material }),
     ...(status && { isActive: status === "aktif" }),
     ...(lowIds && { id: { in: lowIds } }),
   };
-  return { where, filtered: Boolean(q || categoryId || material || status || lowOnly) };
+  return { where, filtered: Boolean(q || categoryId || status || lowOnly) };
 }
 
 export async function stockFilter(params: SearchParams) {

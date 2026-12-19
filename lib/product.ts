@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type { PlasticMaterial, ProductUnit } from "@/generated/prisma/enums";
+import type { ProductUnit } from "@/generated/prisma/enums";
 
 export const PRODUCT_UNITS = [
   "pcs",
@@ -21,28 +21,6 @@ export const UNIT_LABELS: Record<ProductUnit, string> = {
   lusin: "Lusin",
   rim: "Rim",
   karton: "Karton",
-};
-
-export const MATERIALS = [
-  "pp",
-  "pe",
-  "hdpe",
-  "ldpe",
-  "opp",
-  "cpp",
-  "pet",
-  "lainnya",
-] as const satisfies readonly PlasticMaterial[];
-
-export const MATERIAL_LABELS: Record<PlasticMaterial, string> = {
-  pp: "PP",
-  pe: "PE",
-  hdpe: "HDPE",
-  ldpe: "LDPE",
-  opp: "OPP",
-  cpp: "CPP",
-  pet: "PET",
-  lainnya: "Lainnya",
 };
 
 export type Margin = {

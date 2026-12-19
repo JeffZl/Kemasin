@@ -16,7 +16,7 @@ import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { productPhotoSrc } from "@/lib/files";
 import { type SearchParams, enumParam } from "@/lib/list-params";
-import { MATERIAL_LABELS, UNIT_LABELS, calculateMargin, isLowStock } from "@/lib/product";
+import { UNIT_LABELS, calculateMargin, isLowStock } from "@/lib/product";
 import { MOVEMENT_TYPE_LABELS, REFERENCE_TYPE_LABELS } from "@/lib/stock";
 import { cn, formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 
@@ -108,13 +108,8 @@ async function ProductDetail({
               </Item>
               <Item label="Kategori">{product.category.name}</Item>
               <Item label="Satuan">{UNIT_LABELS[product.unit]}</Item>
-              <Item label="Bahan">
-                {product.material ? MATERIAL_LABELS[product.material] : "-"}
-              </Item>
               <Item label="Ukuran">{product.size ?? "-"}</Item>
-              <Item label="Ketebalan">
-                {product.thickness ? `${formatNumber(product.thickness)} mikron` : "-"}
-              </Item>
+              <Item label="Spesifikasi">{product.specification ?? "-"}</Item>
               <Item label="Stok minimum">
                 {formatNumber(product.minStock, { maxFractionDigits: 3 })} {unit}
               </Item>

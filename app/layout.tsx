@@ -17,10 +17,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Kemasin — Distributor Plastik",
+    default: "Kemasin — Manajemen Distribusi",
     template: "%s · Kemasin",
   },
-  description: "Sistem manajemen distributor plastik.",
+  description: "Sistem manajemen distribusi: stok, penjualan, pembelian, dan piutang.",
   applicationName: "Kemasin",
   appleWebApp: { capable: true, title: "Kemasin", statusBarStyle: "default" },
 };

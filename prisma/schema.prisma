@@ -1,4 +1,4 @@
-// Kemasin — Sistem Manajemen Distributor Plastik
+// Kemasin — Sistem Manajemen Distribusi
 //
 // Conventions
 // - Tables are snake_case plurals (@@map); columns stay camelCase.
@@ -118,17 +118,6 @@ enum ProductUnit {
   karton
 }
 
-enum PlasticMaterial {
-  pp
-  pe
-  hdpe
-  ldpe
-  opp
-  cpp
-  pet
-  lainnya
-}
-
 model Category {
   id          String   @id @default(uuid(7)) @db.Uuid
   name        String   @unique
@@ -142,25 +131,24 @@ model Category {
 }
 
 model Product {
-  id            String           @id @default(uuid(7)) @db.Uuid
-  sku           String           @unique
+  id            String      @id @default(uuid(7)) @db.Uuid
+  sku           String      @unique
   name          String
-  categoryId    String           @db.Uuid
+  categoryId    String      @db.Uuid
   unit          ProductUnit
-  material      PlasticMaterial?
   /// Free text, e.g. "15 x 25 cm".
   size          String?
-  /// Thickness in micron.
-  thickness     Decimal?         @db.Decimal(8, 2)
+  /// Free text for whatever matters for this kind of goods, e.g. "Bahan HDPE, tebal 15 mikron".
+  specification String?
   description   String?
-  purchasePrice Decimal          @default(0) @db.Decimal(15, 2)
-  sellingPrice  Decimal          @default(0) @db.Decimal(15, 2)
-  minStock      Decimal          @default(0) @db.Decimal(15, 3)
+  purchasePrice Decimal     @default(0) @db.Decimal(15, 2)
+  sellingPrice  Decimal     @default(0) @db.Decimal(15, 2)
+  minStock      Decimal     @default(0) @db.Decimal(15, 3)
   /// Path in the public `product-photos` bucket.
   photoPath     String?
-  isActive      Boolean          @default(true)
-  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
 
   category           Category            @relation(fields: [categoryId], references: [id])
   stocks             Stock[]

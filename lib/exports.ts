@@ -16,7 +16,7 @@ import {
 import type { SearchParams } from "@/lib/list-params";
 import { PAYMENT_METHOD_LABELS } from "@/lib/payment-rules";
 import type { Action, Module } from "@/lib/permissions";
-import { MATERIAL_LABELS, UNIT_LABELS, isLowStock } from "@/lib/product";
+import { UNIT_LABELS, isLowStock } from "@/lib/product";
 import { PURCHASE_ORDER_STATUS } from "@/lib/purchase-status";
 import { getStockTotals } from "@/lib/queries/products";
 import { getReceivables } from "@/lib/queries/receivables";
@@ -83,13 +83,8 @@ export const EXPORTS: Record<string, ExportSpec> = {
             { header: "Nama", width: 36, value: (r: R) => r.name },
             { header: "Kategori", width: 20, value: (r: R) => r.category.name },
             { header: "Satuan", width: 10, value: (r: R) => UNIT_LABELS[r.unit] },
-            {
-              header: "Bahan",
-              width: 10,
-              value: (r: R) => (r.material ? MATERIAL_LABELS[r.material] : null),
-            },
             { header: "Ukuran", width: 14, value: (r: R) => r.size },
-            { header: "Ketebalan (mikron)", kind: "number", value: (r: R) => r.thickness },
+            { header: "Spesifikasi", width: 30, value: (r: R) => r.specification },
             { header: "Harga jual", kind: "money", value: (r: R) => r.sellingPrice },
             ...(canSeeCost
               ? [{ header: "Harga beli", kind: "money" as const, value: (r: R) => r.purchasePrice }]

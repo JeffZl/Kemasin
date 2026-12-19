@@ -15,13 +15,7 @@ import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { productFilter } from "@/lib/list-filters";
 import { type SearchParams, pageParam, pagination } from "@/lib/list-params";
-import {
-  MATERIALS,
-  MATERIAL_LABELS,
-  UNIT_LABELS,
-  calculateMargin,
-  isLowStock,
-} from "@/lib/product";
+import { UNIT_LABELS, calculateMargin, isLowStock } from "@/lib/product";
 import { getCategoryOptions, getStockTotals } from "@/lib/queries/products";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 
@@ -107,18 +101,15 @@ async function ProductList({ searchParams }: { searchParams: Promise<SearchParam
     <div className="card p-0">
       <div className="flex flex-col flex-wrap gap-3 border-b border-border p-4 sm:flex-row">
         <Suspense>
-          <SearchInput placeholder="Cari nama atau SKU" className="sm:max-w-xs sm:flex-1" />
+          <SearchInput
+            placeholder="Cari nama, SKU, atau spesifikasi"
+            className="sm:max-w-xs sm:flex-1"
+          />
           <FilterSelect
             name="kategori"
             label="Filter kategori"
             allLabel="Semua kategori"
             options={categories.map((c) => ({ value: c.id, label: c.name }))}
-          />
-          <FilterSelect
-            name="bahan"
-            label="Filter bahan"
-            allLabel="Semua bahan"
-            options={MATERIALS.map((m) => ({ value: m, label: MATERIAL_LABELS[m] }))}
           />
           <FilterSelect
             name="stok"
