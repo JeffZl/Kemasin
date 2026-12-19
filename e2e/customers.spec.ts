@@ -15,7 +15,7 @@ test("owner creates a customer with an automatic code", async ({ page }) => {
   await login(page, USERS.owner.email);
   await page.goto("/customer/baru");
   await page.getByLabel("Nama toko / perusahaan").fill(name);
-  await page.getByLabel("Segmen").selectOption("grosir");
+  await page.getByLabel("Segmen").selectOption({ label: "Grosir" });
   await page.getByLabel("Kota").fill("Bekasi");
   await page.getByLabel("NPWP").fill("12.345");
   await page.getByLabel("Limit kredit (Rp)").fill("5000000");
@@ -40,7 +40,7 @@ test("segment tabs and search filter the list", async ({ page }) => {
   await login(page, USERS.owner.email);
   await page.goto("/customer");
   await page.getByRole("link", { name: "Grosir" }).click();
-  await expect(page).toHaveURL(/segmen=grosir/);
+  await expect(page).toHaveURL(/segmen=[0-9a-f-]{36}/);
   await page.getByRole("searchbox", { name: "Cari nama, kode, kontak, kota" }).fill(name);
   await expect(page.getByRole("row", { name: new RegExp(name) })).toBeVisible();
 

@@ -1,28 +1,19 @@
-import type { CustomerSegment } from "@/generated/prisma/enums";
+/** Badge colours a segment can have (design-system badge variants). */
+export const SEGMENT_COLORS = ["info", "success", "warning", "danger", "secondary"] as const;
+export type SegmentColor = (typeof SEGMENT_COLORS)[number];
 
-export const SEGMENTS = [
-  "retail",
-  "grosir",
-  "industri",
-  "horeka",
-  "lainnya",
-] as const satisfies readonly CustomerSegment[];
-
-export const SEGMENT_LABELS: Record<CustomerSegment, string> = {
-  retail: "Retail",
-  grosir: "Grosir",
-  industri: "Industri",
-  horeka: "Horeka",
-  lainnya: "Lainnya",
+export const SEGMENT_COLOR_LABELS: Record<SegmentColor, string> = {
+  info: "Biru",
+  success: "Hijau",
+  warning: "Kuning",
+  danger: "Merah",
+  secondary: "Abu-abu",
 };
 
-export const SEGMENT_BADGES: Record<CustomerSegment, string> = {
-  retail: "badge-info",
-  grosir: "badge-success",
-  industri: "badge-warning",
-  horeka: "badge-danger",
-  lainnya: "badge-secondary",
-};
+/** The badge class for a segment colour; unknown values fall back to grey. */
+export function segmentBadge(color: string): string {
+  return `badge-${(SEGMENT_COLORS as readonly string[]).includes(color) ? color : "secondary"}`;
+}
 
 /**
  * NPWP for display. 15 digits use the classic 99.999.999.9-999.999 layout; the 16-digit

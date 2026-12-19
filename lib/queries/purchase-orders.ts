@@ -1,6 +1,5 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { UNIT_LABELS } from "@/lib/product";
 import { getTaxSettings } from "@/lib/settings";
 
 /** Everything the PO form needs to pick from: active records only. */
@@ -28,7 +27,7 @@ export async function getPurchaseFormOptions() {
     warehouses,
     products: products.map((p) => ({
       ...p,
-      unit: UNIT_LABELS[p.unit].toLowerCase(),
+      unit: p.unit.name.toLowerCase(),
       purchasePrice: p.purchasePrice.toString(),
     })),
     tax,

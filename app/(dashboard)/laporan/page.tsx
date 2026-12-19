@@ -7,11 +7,9 @@ import { PeriodFilter } from "@/components/reports/period-filter";
 import { ExportButton } from "@/components/ui/export-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
-import type { ProductUnit } from "@/generated/prisma/enums";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { jakartaToday } from "@/lib/dates";
 import { type SearchParams, param } from "@/lib/list-params";
-import { UNIT_LABELS } from "@/lib/product";
 import { getReport } from "@/lib/queries/reports";
 import { parsePeriod } from "@/lib/report-rules";
 import { monthFromIsoDate, monthLabel, monthParam, monthShortLabel } from "@/lib/sales-team-rules";
@@ -142,7 +140,7 @@ async function Report({ searchParams }: { searchParams: Promise<SearchParams> })
                   rank={i + 1}
                   name={p.name}
                   href={canSeeProducts ? `/produk/${p.id}` : undefined}
-                  detail={`${formatNumber(p.quantity, { maxFractionDigits: 3 })} ${UNIT_LABELS[p.unit as ProductUnit].toLowerCase()} · ${formatNumber(p.orders)} SO`}
+                  detail={`${formatNumber(p.quantity, { maxFractionDigits: 3 })} ${p.unit.toLowerCase()} · ${formatNumber(p.orders)} SO`}
                   value={p.amount}
                   testId="top-product"
                 />

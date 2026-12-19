@@ -13,7 +13,7 @@ import { TabLinks } from "@/components/ui/tab-links";
 import { Prisma, type Role } from "@/generated/prisma/client";
 import { AGING_BADGES, AGING_BUCKETS, AGING_LABELS, agingBucket, daysOverdue } from "@/lib/aging";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
-import { SEGMENT_BADGES, SEGMENT_LABELS, formatNpwp } from "@/lib/customer";
+import { formatNpwp, segmentBadge } from "@/lib/customer";
 import { db } from "@/lib/db";
 import { type SearchParams, enumParam } from "@/lib/list-params";
 import { getCreditExposure } from "@/lib/queries/customers";
@@ -59,7 +59,13 @@ async function CustomerDetail({
   const tab = enumParam(await searchParams, "tab", TABS) ?? "profil";
 
   const [customer, canEdit, canDelete, canSeeSales, canSeeReceivables] = await Promise.all([
-    db.customer.findUnique({ where: { id }, include: { sales: { select: { fullName: true } } } }),
+    db.customer.findUnique({
+      where: { id },
+      include: {
+        sales: { select: { fullName: true } },
+        segment: { select: { name: true, color: true } },
+      },
+    }),
     hasPermission(user.role, "customer", "edit"),
     hasPermission(user.role, "customer", "delete"),
     hasPermission(user.role, "penjualan", "view"),
@@ -74,8 +80,8 @@ async function CustomerDetail({
         subtitle={`${customer.code}${customer.city ? ` · ${customer.city}` : ""}`}
         actions={
           <>
-            <span className={cn("badge", SEGMENT_BADGES[customer.segment])}>
-              {SEGMENT_LABELS[customer.segment]}
+            <span className={cn("badge", segmentBadge(customer.segment.color))}>
+              {customer.segment.name}
             </span>
             {customer.isActive ? null : <span className="badge badge-secondary">Nonaktif</span>}
             {canEdit ? (
@@ -104,7 +110,7 @@ async function CustomerDetail({
               <Item label="Kode">
                 <span className="font-mono">{customer.code}</span>
               </Item>
-              <Item label="Segmen">{SEGMENT_LABELS[customer.segment]}</Item>
+              <Item label="Segmen">{customer.segment.name}</Item>
               <Item label="Nama kontak">{customer.contactName ?? "-"}</Item>
               <Item label="No. telepon">{customer.phone ?? "-"}</Item>
               <Item label="Email">{customer.email ?? "-"}</Item>

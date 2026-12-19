@@ -1,4 +1,4 @@
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, Tags } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,11 +12,11 @@ import { SearchInput } from "@/components/ui/search-input";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { TabLinks } from "@/components/ui/tab-links";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
-import { SEGMENTS, SEGMENT_BADGES, SEGMENT_LABELS } from "@/lib/customer";
+import { segmentBadge } from "@/lib/customer";
 import { db } from "@/lib/db";
 import { customerFilter } from "@/lib/list-filters";
-import { type SearchParams, enumParam, pageParam, pagination, withParams } from "@/lib/list-params";
-import { getOutstanding, getSalesOptions } from "@/lib/queries/customers";
+import { type SearchParams, pageParam, pagination, param, withParams } from "@/lib/list-params";
+import { getOutstanding, getSalesOptions, getSegmentOptions } from "@/lib/queries/customers";
 import { cn, formatCurrency } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Customer" };
@@ -42,12 +42,24 @@ export default function CustomersPage({ searchParams }: PageProps<"/customer">) 
 
 async function HeaderActions() {
   const { user, allowed } = await checkPageAccess("customer");
-  if (!allowed || !(await hasPermission(user.role, "customer", "create"))) return null;
+  if (!allowed) return null;
+  const [canCreate, canEdit] = await Promise.all([
+    hasPermission(user.role, "customer", "create"),
+    hasPermission(user.role, "customer", "edit"),
+  ]);
   return (
-    <Link href="/customer/baru" className="btn btn-primary">
-      <Plus aria-hidden />
-      Tambah customer
-    </Link>
+    <>
+      <Link href="/customer/segmen" className="btn btn-secondary">
+        <Tags aria-hidden />
+        {canEdit ? "Kelola segmen" : "Segmen"}
+      </Link>
+      {canCreate ? (
+        <Link href="/customer/baru" className="btn btn-primary">
+          <Plus aria-hidden />
+          Tambah customer
+        </Link>
+      ) : null}
+    </>
   );
 }
 
@@ -58,11 +70,12 @@ async function CustomerList({ searchParams }: { searchParams: Promise<SearchPara
   const params = await searchParams;
   const canExport = await hasPermission(user.role, "customer", "export");
   const { where, filtered } = customerFilter(params);
-  const segment = enumParam(params, "segmen", SEGMENTS);
+  const segment = param(params, "segmen");
 
-  const [total, salesOptions, canSeeReceivables] = await Promise.all([
+  const [total, salesOptions, segments, canSeeReceivables] = await Promise.all([
     db.customer.count({ where }),
     getSalesOptions(),
+    getSegmentOptions(),
     hasPermission(user.role, "piutang", "view"),
   ]);
   const page = pagination(pageParam(params), total);
@@ -75,7 +88,7 @@ async function CustomerList({ searchParams }: { searchParams: Promise<SearchPara
       id: true,
       code: true,
       name: true,
-      segment: true,
+      segment: { select: { name: true, color: true } },
       city: true,
       creditLimit: true,
       isActive: true,
@@ -90,17 +103,17 @@ async function CustomerList({ searchParams }: { searchParams: Promise<SearchPara
     <>
       <TabLinks
         label="Segmen customer"
-        active={segment ?? "semua"}
+        active={segments.some((s) => s.id === segment) ? segment! : "semua"}
         tabs={[
           {
             value: "semua",
             label: "Semua",
             href: `/customer${withParams(params, { segmen: undefined, page: undefined })}`,
           },
-          ...SEGMENTS.map((s) => ({
-            value: s,
-            label: SEGMENT_LABELS[s],
-            href: `/customer${withParams(params, { segmen: s, page: undefined })}`,
+          ...segments.map((s) => ({
+            value: s.id,
+            label: s.name,
+            href: `/customer${withParams(params, { segmen: s.id, page: undefined })}`,
           })),
         ]}
       />
@@ -173,8 +186,8 @@ async function CustomerList({ searchParams }: { searchParams: Promise<SearchPara
                         </Link>
                       </td>
                       <td>
-                        <span className={cn("badge", SEGMENT_BADGES[c.segment])}>
-                          {SEGMENT_LABELS[c.segment]}
+                        <span className={cn("badge", segmentBadge(c.segment.color))}>
+                          {c.segment.name}
                         </span>
                       </td>
                       <td className="whitespace-nowrap text-muted">{c.city ?? "-"}</td>

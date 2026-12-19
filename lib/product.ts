@@ -1,28 +1,4 @@
 import Decimal from "decimal.js";
-import type { ProductUnit } from "@/generated/prisma/enums";
-
-export const PRODUCT_UNITS = [
-  "pcs",
-  "pack",
-  "bal",
-  "roll",
-  "kg",
-  "lusin",
-  "rim",
-  "karton",
-] as const satisfies readonly ProductUnit[];
-
-export const UNIT_LABELS: Record<ProductUnit, string> = {
-  pcs: "Pcs",
-  pack: "Pack",
-  bal: "Bal",
-  roll: "Roll",
-  kg: "Kg",
-  lusin: "Lusin",
-  rim: "Rim",
-  karton: "Karton",
-};
-
 export type Margin = {
   /** Selling minus purchase price, per unit. */
   profit: string;

@@ -1,7 +1,5 @@
 import "server-only";
-import type { ProductUnit } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
-import { SEGMENT_LABELS } from "@/lib/customer";
 import type { ExcelSheet } from "@/lib/excel-sheet";
 import {
   customerFilter,
@@ -16,9 +14,10 @@ import {
 import type { SearchParams } from "@/lib/list-params";
 import { PAYMENT_METHOD_LABELS } from "@/lib/payment-rules";
 import type { Action, Module } from "@/lib/permissions";
-import { UNIT_LABELS, isLowStock } from "@/lib/product";
+import { isLowStock } from "@/lib/product";
 import { PURCHASE_ORDER_STATUS } from "@/lib/purchase-status";
-import { getStockTotals } from "@/lib/queries/products";
+import { asAttributes } from "@/lib/product-field-rules";
+import { getProductFields, getStockTotals } from "@/lib/queries/products";
 import { getReceivables } from "@/lib/queries/receivables";
 import { getReport } from "@/lib/queries/reports";
 import { param } from "@/lib/list-params";
@@ -62,15 +61,28 @@ export const EXPORTS: Record<string, ExportSpec> = {
     file: "produk",
     async build({ params, can }) {
       // Purchase prices are shown only to those who may edit products, as on the list.
-      const [{ where }, canSeeCost] = await Promise.all([
+      const [{ where }, canSeeCost, fields] = await Promise.all([
         productFilter(params),
         can("produk", "edit"),
+        getProductFields(),
       ]);
+      // One column per active custom field; numbers stay numbers, without the suffix.
+      const extraColumns = fields
+        .filter((f) => f.isActive)
+        .map((f) => ({
+          header: f.type === "number" && f.suffix ? `${f.name} (${f.suffix})` : f.name,
+          width: 16,
+          kind: f.type === "number" ? ("number" as const) : ("text" as const),
+          value: (r: { attributes: unknown; categoryId: string }) =>
+            f.categoryId === null || f.categoryId === r.categoryId
+              ? asAttributes(r.attributes)[f.id]
+              : null,
+        }));
       checkSize(await db.product.count({ where }));
       const rows = await db.product.findMany({
         where,
         orderBy: [{ isActive: "desc" }, { name: "asc" }],
-        include: { category: { select: { name: true } } },
+        include: { category: { select: { name: true } }, unit: { select: { name: true } } },
       });
       const totals = await getStockTotals(rows.map((r) => r.id));
       type R = (typeof rows)[number];
@@ -82,9 +94,10 @@ export const EXPORTS: Record<string, ExportSpec> = {
             { header: "SKU", width: 16, value: (r: R) => r.sku },
             { header: "Nama", width: 36, value: (r: R) => r.name },
             { header: "Kategori", width: 20, value: (r: R) => r.category.name },
-            { header: "Satuan", width: 10, value: (r: R) => UNIT_LABELS[r.unit] },
+            { header: "Satuan", width: 10, value: (r: R) => r.unit.name },
             { header: "Ukuran", width: 14, value: (r: R) => r.size },
             { header: "Spesifikasi", width: 30, value: (r: R) => r.specification },
+            ...extraColumns,
             { header: "Harga jual", kind: "money", value: (r: R) => r.sellingPrice },
             ...(canSeeCost
               ? [{ header: "Harga beli", kind: "money" as const, value: (r: R) => r.purchasePrice }]
@@ -147,7 +160,7 @@ export const EXPORTS: Record<string, ExportSpec> = {
             { header: "SKU", width: 16, value: (r: R) => r.sku },
             { header: "Nama", width: 36, value: (r: R) => r.name },
             { header: "Kategori", width: 20, value: (r: R) => r.category.name },
-            { header: "Satuan", width: 10, value: (r: R) => UNIT_LABELS[r.unit] },
+            { header: "Satuan", width: 10, value: (r: R) => r.unit.name },
             ...warehouses.map((w) => ({
               header: w.name,
               kind: "number" as const,
@@ -178,7 +191,10 @@ export const EXPORTS: Record<string, ExportSpec> = {
       const rows = await db.customer.findMany({
         where,
         orderBy: [{ isActive: "desc" }, { name: "asc" }],
-        include: { sales: { select: { fullName: true } } },
+        include: {
+          sales: { select: { fullName: true } },
+          segment: { select: { name: true } },
+        },
       });
       type R = (typeof rows)[number];
       return [
@@ -188,7 +204,7 @@ export const EXPORTS: Record<string, ExportSpec> = {
           columns: [
             { header: "Kode", width: 12, value: (r: R) => r.code },
             { header: "Nama", width: 32, value: (r: R) => r.name },
-            { header: "Segmen", width: 12, value: (r: R) => SEGMENT_LABELS[r.segment] },
+            { header: "Segmen", width: 12, value: (r: R) => r.segment.name },
             { header: "Kontak", width: 20, value: (r: R) => r.contactName },
             { header: "Telepon", width: 16, value: (r: R) => r.phone },
             { header: "Email", width: 24, value: (r: R) => r.email },
@@ -435,7 +451,7 @@ export const EXPORTS: Record<string, ExportSpec> = {
             { header: "SKU", width: 16, value: (p: P) => p.sku },
             { header: "Produk", width: 36, value: (p: P) => p.name },
             { header: "Qty", kind: "number", value: (p: P) => p.quantity },
-            { header: "Satuan", width: 10, value: (p: P) => UNIT_LABELS[p.unit as ProductUnit] },
+            { header: "Satuan", width: 10, value: (p: P) => p.unit },
             { header: "Jumlah SO", kind: "integer", value: (p: P) => p.orders },
             { header: "Nilai (sebelum PPN)", kind: "money", width: 20, value: (p: P) => p.amount },
           ],

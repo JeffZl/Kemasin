@@ -7,7 +7,7 @@ import { ProductForm } from "@/components/products/product-form";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
-import { getCategoryOptions } from "@/lib/queries/products";
+import { getCategoryOptions, getProductFields, getUnitOptions } from "@/lib/queries/products";
 
 export const metadata: Metadata = { title: "Tambah produk" };
 
@@ -32,10 +32,19 @@ export default function NewProductPage() {
 async function NewProductForm() {
   const { allowed } = await checkPageAccess("produk", "create");
   if (!allowed) return <AccessDenied what="penambahan produk" />;
-  const categories = await getCategoryOptions();
+  const [categories, units, fields] = await Promise.all([
+    getCategoryOptions(),
+    getUnitOptions(),
+    getProductFields(),
+  ]);
   return (
     <div className="card">
-      <ProductForm categories={categories} cancelHref="/produk" />
+      <ProductForm
+        categories={categories}
+        units={units}
+        fields={fields.filter((f) => f.isActive)}
+        cancelHref="/produk"
+      />
     </div>
   );
 }

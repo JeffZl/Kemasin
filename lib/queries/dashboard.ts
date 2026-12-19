@@ -84,7 +84,7 @@ export async function getLowStock(limit = 5) {
       count: number;
     }[]
   >`
-    SELECT p."id", p."sku", p."name", p."unit"::text AS unit, p."minStock",
+    SELECT p."id", p."sku", p."name", (SELECT u."name" FROM "units" u WHERE u."id" = p."unitId") AS unit, p."minStock",
       COALESCE(SUM(s."quantity"), 0) AS "quantity", (COUNT(*) OVER ())::int AS "count"
     FROM "products" p
     LEFT JOIN "stocks" s ON s."productId" = p."id"

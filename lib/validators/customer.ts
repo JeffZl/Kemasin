@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { SEGMENTS } from "@/lib/customer";
 import { decimalString, optionalText } from "./common";
 
 export const phoneSchema = z
@@ -37,7 +36,7 @@ export const customerSchema = z.object({
     .trim()
     .min(2, "Nama minimal 2 karakter.")
     .max(150, "Nama maksimal 150 karakter."),
-  segment: z.enum(SEGMENTS, { error: "Pilih segmen." }),
+  segmentId: z.uuid("Pilih segmen."),
   contactName: optionalText(100, "Nama kontak"),
   phone: phoneSchema,
   email: optionalEmail,
@@ -55,7 +54,7 @@ export type CustomerInput = z.infer<typeof customerSchema>;
 
 export const CUSTOMER_FIELDS = [
   "name",
-  "segment",
+  "segmentId",
   "contactName",
   "phone",
   "email",

@@ -14,13 +14,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { createClient } from "@supabase/supabase-js";
 import Decimal from "decimal.js";
-import {
-  PrismaClient,
-  type CustomerSegment,
-  type Prisma,
-  type ProductUnit,
-  type Role,
-} from "../generated/prisma/client";
+import { PrismaClient, type Prisma, type Role } from "../generated/prisma/client";
 import { nextDocumentNumber } from "../lib/document-number";
 import { ACTIONS, MODULES, ROLES, can } from "../lib/permissions";
 import { DEFAULT_PPN_RATE, calculateTotals } from "../lib/tax";
@@ -116,6 +110,19 @@ const CATEGORIES = [
   { name: "Plastik Roll", description: "Plastik gulungan dan stretch film." },
   { name: "Plastik Klip", description: "Plastik klip / ziplock." },
 ];
+
+/** Same starting units as the 20261219200000_units migration; only Kg allows fractions. */
+const UNITS = {
+  pcs: "Pcs",
+  pack: "Pack",
+  bal: "Bal",
+  roll: "Roll",
+  kg: "Kg",
+  lusin: "Lusin",
+  rim: "Rim",
+  karton: "Karton",
+} as const;
+type ProductUnit = keyof typeof UNITS;
 
 /** The demo business sells plastics; these become the product's free-text specification. */
 type Material = "pp" | "pe" | "hdpe" | "ldpe" | "opp" | "cpp" | "pet" | "lainnya";
@@ -441,6 +448,16 @@ const SUPPLIERS = [
   { code: "SUP-008", name: "PT Pouch Kreasi Mandiri", city: "Sidoarjo", term: 30 },
 ];
 
+/** Same starting segments as the 20261219210000_customer_segments migration. */
+const SEGMENTS = [
+  { code: "retail", name: "Retail", color: "info" },
+  { code: "grosir", name: "Grosir", color: "success" },
+  { code: "industri", name: "Industri", color: "warning" },
+  { code: "horeka", name: "Horeka", color: "danger" },
+  { code: "lainnya", name: "Lainnya", color: "secondary" },
+] as const;
+type CustomerSegment = (typeof SEGMENTS)[number]["code"];
+
 const CUSTOMERS: {
   code: string;
   name: string;
@@ -681,11 +698,22 @@ async function seedMasterData() {
     categories.set(c.name, row.id);
   }
 
+  const units = new Map<string, string>();
+  for (const [code, name] of Object.entries(UNITS)) {
+    const allowsFraction = code === "kg";
+    const row = await prisma.unit.upsert({
+      where: { name },
+      create: { name, allowsFraction },
+      update: {},
+    });
+    units.set(code, row.id);
+  }
+
   for (const p of PRODUCTS) {
     const data = {
       name: p.name,
       categoryId: categories.get(p.category)!,
-      unit: p.unit,
+      unitId: units.get(p.unit)!,
       size: p.size,
       specification: specification(p.material, p.thickness),
       purchasePrice: p.buy,
@@ -723,10 +751,20 @@ async function seedMasterData() {
     orderBy: { email: "asc" },
     select: { id: true },
   });
+  const segments = new Map<string, string>();
+  for (const [i, s] of SEGMENTS.entries()) {
+    const row = await prisma.customerSegment.upsert({
+      where: { name: s.name },
+      create: { name: s.name, color: s.color, sortOrder: i + 1 },
+      update: {},
+    });
+    segments.set(s.code, row.id);
+  }
+
   for (const c of CUSTOMERS) {
     const data = {
       name: c.name,
-      segment: c.segment,
+      segmentId: segments.get(c.segment)!,
       city: c.city,
       creditLimit: c.limit,
       paymentTermDays: c.term,

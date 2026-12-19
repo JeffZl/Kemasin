@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AccessDenied } from "@/components/layout/access-denied";
 import { CategoryManager } from "@/components/products/category-manager";
+import { ProductMasterTabs } from "@/components/products/master-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
@@ -19,6 +20,7 @@ export default function CategoriesPage() {
         Produk
       </Link>
       <PageHeader title="Kategori produk" subtitle="Kelompok produk untuk filter dan laporan." />
+      <ProductMasterTabs active="kategori" />
       <Suspense fallback={<TableSkeleton rows={8} />}>
         <Categories />
       </Suspense>

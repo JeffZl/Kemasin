@@ -1,10 +1,10 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { SEGMENTS } from "@/lib/customer";
 import { PAYMENT_METHODS } from "@/lib/payment-rules";
 import { jakartaToday, toDateColumn } from "@/lib/dates";
 import { type SearchParams, enumParam, param } from "@/lib/list-params";
-import { getLowStockProductIds } from "@/lib/queries/products";
+import { fieldsForCategory } from "@/lib/product-field-rules";
+import { getLowStockProductIds, getProductFields } from "@/lib/queries/products";
 
 /**
  * The filters of each list page, read from its URL. The page and its Excel export use
@@ -50,12 +50,28 @@ function dateRange(params: SearchParams) {
   };
 }
 
+/** URL param of a choice-field filter on the product list. */
+export const fieldParam = (fieldId: string) => `kolom-${fieldId}`;
+
 export async function productFilter(params: SearchParams) {
   const q = param(params, "q");
   const categoryId = uuidParam(params, "kategori");
   const status = enumParam(params, "status", ACTIVE_STATUSES);
   const lowOnly = param(params, "stok") === "rendah";
-  const lowIds = lowOnly ? await getLowStockProductIds() : undefined;
+  const [lowIds, fields] = await Promise.all([
+    lowOnly ? getLowStockProductIds() : undefined,
+    getProductFields(),
+  ]);
+  // Choice fields of the chosen category (or the all-category ones) filter by value.
+  const choiceFields = fieldsForCategory(fields, categoryId ?? null).filter(
+    (f) => f.type === "choice",
+  );
+  const byField = choiceFields.flatMap((f) => {
+    const value = param(params, fieldParam(f.id));
+    return value && f.options.includes(value)
+      ? [{ attributes: { path: [f.id], equals: value } }]
+      : [];
+  });
   const where: Prisma.ProductWhereInput = {
     ...(q && {
       OR: [
@@ -67,8 +83,13 @@ export async function productFilter(params: SearchParams) {
     ...(categoryId && { categoryId }),
     ...(status && { isActive: status === "aktif" }),
     ...(lowIds && { id: { in: lowIds } }),
+    ...(byField.length > 0 && { AND: byField }),
   };
-  return { where, filtered: Boolean(q || categoryId || status || lowOnly) };
+  return {
+    where,
+    choiceFields,
+    filtered: Boolean(q || categoryId || status || lowOnly || byField.length > 0),
+  };
 }
 
 export async function stockFilter(params: SearchParams) {
@@ -94,7 +115,7 @@ export async function stockFilter(params: SearchParams) {
 
 export function customerFilter(params: SearchParams) {
   const q = param(params, "q");
-  const segment = enumParam(params, "segmen", SEGMENTS);
+  const segmentId = uuidParam(params, "segmen");
   const salesParam = param(params, "sales");
   const salesId = uuidParam(params, "sales");
   const noSales = salesParam === "tanpa";
@@ -109,12 +130,12 @@ export function customerFilter(params: SearchParams) {
         { phone: { contains: q } },
       ],
     }),
-    ...(segment && { segment }),
+    ...(segmentId && { segmentId }),
     ...(salesId && { salesId }),
     ...(noSales && { salesId: null }),
     ...(status && { isActive: status === "aktif" }),
   };
-  return { where, filtered: Boolean(q || segment || salesParam || status) };
+  return { where, filtered: Boolean(q || segmentId || salesParam || status) };
 }
 
 export function salesOrderFilter(params: SearchParams) {

@@ -3,6 +3,15 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 
 /** Active sales staff, plus `includeId` (e.g. a deactivated sales still assigned). */
+/** Active segments in tab order, plus `keepId` (the customer's segment) even if inactive. */
+export async function getSegmentOptions(keepId?: string) {
+  return db.customerSegment.findMany({
+    where: { OR: [{ isActive: true }, ...(keepId ? [{ id: keepId }] : [])] },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    select: { id: true, name: true, color: true },
+  });
+}
+
 export async function getSalesOptions(includeId?: string | null) {
   return db.profile.findMany({
     where: {

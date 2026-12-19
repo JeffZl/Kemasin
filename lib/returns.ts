@@ -6,6 +6,7 @@ import type { CurrentUser } from "@/lib/auth";
 import { jakartaToday, toDateColumn } from "@/lib/dates";
 import { nextDocumentNumber } from "@/lib/document-number";
 import { notifyLowStock } from "@/lib/notifications";
+import { assertQuantitiesFitUnits } from "@/lib/units";
 import { invoiceStatusFor } from "@/lib/payment-rules";
 import { lockPurchaseOrder } from "@/lib/purchase-orders";
 import {
@@ -146,6 +147,7 @@ export async function createReturn(tx: Tx, input: ReturnInput, user: CurrentUser
     })),
   );
   if (!plan.ok) throw new ActionError(plan.error);
+  await assertQuantitiesFitUnits(tx, input.items);
 
   return tx.return.create({
     data: {

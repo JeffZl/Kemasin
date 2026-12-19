@@ -1,7 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
 import { db } from "@/lib/db";
-import { UNIT_LABELS } from "@/lib/product";
 import { returnedQuantities } from "@/lib/returns";
 import { formatDate } from "@/lib/utils";
 
@@ -34,11 +33,13 @@ export async function getReturnSources(type: "customer" | "supplier") {
 }
 
 type Line = { productId: string; quantity: Decimal; lineTotal: Decimal; product: Product };
-type Product = { name: string; sku: string; unit: keyof typeof UNIT_LABELS };
+type Product = { name: string; sku: string; unit: { name: string } };
 
 /** The source document's lines with what is still returnable, or null if not eligible. */
 export async function getReturnLines(type: "customer" | "supplier", id: string) {
-  const productSelect = { select: { name: true, sku: true, unit: true } } as const;
+  const productSelect = {
+    select: { name: true, sku: true, unit: { select: { name: true } } },
+  } as const;
   let header: { number: string; party: string; warehouse: string } | null = null;
   let lines: Line[] = [];
   let returned: Map<string, { toString(): string }>;
@@ -100,7 +101,7 @@ export async function getReturnLines(type: "customer" | "supplier", id: string) 
         productId: l.productId,
         name: l.product.name,
         sku: l.product.sku,
-        unit: UNIT_LABELS[l.product.unit].toLowerCase(),
+        unit: l.product.unit.name.toLowerCase(),
         quantity: l.quantity.toString(),
         returnable: Decimal.max(0, left).toString(),
         unitValue: new Decimal(l.lineTotal.toString()).div(l.quantity.toString()).toFixed(2),

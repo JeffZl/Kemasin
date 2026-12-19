@@ -14,9 +14,11 @@ import { TabLinks } from "@/components/ui/tab-links";
 import type { Prisma } from "@/generated/prisma/client";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getProductFields } from "@/lib/queries/products";
+import { asAttributes, fieldsForCategory, formatAttribute } from "@/lib/product-field-rules";
 import { productPhotoSrc } from "@/lib/files";
 import { type SearchParams, enumParam } from "@/lib/list-params";
-import { UNIT_LABELS, calculateMargin, isLowStock } from "@/lib/product";
+import { calculateMargin, isLowStock } from "@/lib/product";
 import { MOVEMENT_TYPE_LABELS, REFERENCE_TYPE_LABELS } from "@/lib/stock";
 import { cn, formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 
@@ -54,8 +56,11 @@ async function ProductDetail({
   if (!z.uuid().safeParse(id).success) notFound();
   const tab = enumParam(await searchParams, "tab", TABS) ?? "detail";
 
-  const [product, stocks, canEdit, canDelete] = await Promise.all([
-    db.product.findUnique({ where: { id }, include: { category: { select: { name: true } } } }),
+  const [product, stocks, canEdit, canDelete, fields] = await Promise.all([
+    db.product.findUnique({
+      where: { id },
+      include: { category: { select: { name: true } }, unit: { select: { name: true } } },
+    }),
     db.stock.findMany({
       where: { productId: id },
       include: { warehouse: { select: { code: true, name: true, isActive: true } } },
@@ -63,13 +68,18 @@ async function ProductDetail({
     }),
     hasPermission(user.role, "produk", "edit"),
     hasPermission(user.role, "produk", "delete"),
+    getProductFields(),
   ]);
   if (!product) notFound();
+  const attributes = asAttributes(product.attributes);
+  const extra = fieldsForCategory(fields, product.categoryId).filter(
+    (f) => attributes[f.id] !== undefined,
+  );
 
   const activeStocks = stocks.filter((s) => s.warehouse.isActive);
   const total = activeStocks.reduce((sum, s) => sum + Number(s.quantity), 0);
   const low = isLowStock(total, product.minStock);
-  const unit = UNIT_LABELS[product.unit].toLowerCase();
+  const unit = product.unit.name.toLowerCase();
 
   return (
     <>
@@ -107,9 +117,14 @@ async function ProductDetail({
                 <span className="font-mono">{product.sku}</span>
               </Item>
               <Item label="Kategori">{product.category.name}</Item>
-              <Item label="Satuan">{UNIT_LABELS[product.unit]}</Item>
+              <Item label="Satuan">{product.unit.name}</Item>
               <Item label="Ukuran">{product.size ?? "-"}</Item>
               <Item label="Spesifikasi">{product.specification ?? "-"}</Item>
+              {extra.map((f) => (
+                <Item key={f.id} label={f.name}>
+                  {formatAttribute(f, attributes[f.id])}
+                </Item>
+              ))}
               <Item label="Stok minimum">
                 {formatNumber(product.minStock, { maxFractionDigits: 3 })} {unit}
               </Item>

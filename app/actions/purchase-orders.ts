@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { type ActionState, ActionError, validationError } from "@/lib/action-state";
 import { authorize } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { assertQuantitiesFitUnits } from "@/lib/units";
 import { toDateColumn } from "@/lib/dates";
 import { nextDocumentNumber } from "@/lib/document-number";
 import { isEditable } from "@/lib/purchase-order-rules";
@@ -52,6 +53,7 @@ async function buildOrder(input: PurchaseOrderInput) {
     if (!product) throw new ActionError("Ada produk yang tidak ditemukan. Muat ulang halaman.");
     if (!product.isActive) throw new ActionError(`Produk ${product.name} sudah dinonaktifkan.`);
   }
+  await assertQuantitiesFitUnits(db, input.items);
 
   let totals;
   try {

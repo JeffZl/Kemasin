@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { agingBucket, daysOverdue } from "./aging";
-import { formatNpwp } from "./customer";
+import { formatNpwp, segmentBadge } from "./customer";
 import { formatMasterCode } from "./master-code";
 import { customerSchema } from "./validators/customer";
 
@@ -44,7 +44,7 @@ describe("aging", () => {
 describe("customerSchema", () => {
   const valid = {
     name: "Toko Maju",
-    segment: "retail",
+    segmentId: "0193f0a0-0000-7000-8000-000000000002",
     contactName: "",
     phone: "0812-3456",
     email: " Toko@Maju.ID ",
@@ -80,5 +80,12 @@ describe("customerSchema", () => {
       email: "Masukkan email yang valid.",
       paymentTermDays: "Termin maksimal 365 hari.",
     });
+  });
+});
+
+describe("segmentBadge", () => {
+  it("maps colours to badge classes and falls back to grey", () => {
+    expect(segmentBadge("success")).toBe("badge-success");
+    expect(segmentBadge("purple")).toBe("badge-secondary");
   });
 });

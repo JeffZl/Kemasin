@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { toDateColumn } from "@/lib/dates";
 import { getTaxSettings } from "@/lib/settings";
 import { calculateTotals } from "@/lib/tax";
+import { assertQuantitiesFitUnits } from "@/lib/units";
 import type { SalesOrderInput } from "@/lib/validators/sales-order";
 
 /** The fields sales orders and preorders share. */
@@ -35,6 +36,7 @@ export async function buildOrder(input: OrderInput, user: CurrentUser) {
     if (!product) throw new ActionError("Ada produk yang tidak ditemukan. Muat ulang halaman.");
     if (!product.isActive) throw new ActionError(`Produk ${product.name} sudah dinonaktifkan.`);
   }
+  await assertQuantitiesFitUnits(db, input.items);
 
   let totals;
   try {

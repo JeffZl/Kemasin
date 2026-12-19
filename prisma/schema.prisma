@@ -107,17 +107,6 @@ model RolePermission {
 // Products
 // ---------------------------------------------------------------------------
 
-enum ProductUnit {
-  pcs
-  pack
-  bal
-  roll
-  kg
-  lusin
-  rim
-  karton
-}
-
 model Category {
   id          String   @id @default(uuid(7)) @db.Uuid
   name        String   @unique
@@ -126,31 +115,80 @@ model Category {
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
   products Product[]
+  fields   ProductField[]
 
   @@map("categories")
 }
 
+enum ProductFieldType {
+  text
+  number
+  choice
+}
+
+/// An extra product field an owner defines, e.g. "Warna" or "Berat". The values live in
+/// Product.attributes, keyed by the field id. Managed under Produk › Kolom produk.
+model ProductField {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  name       String
+  type       ProductFieldType
+  /// The choices of a `choice` field.
+  options    String[]
+  /// Shown after a number, e.g. "kg".
+  suffix     String?
+  required   Boolean          @default(false)
+  /// Only for products in this category; null means every product.
+  categoryId String?          @db.Uuid
+  sortOrder  Int              @default(0)
+  isActive   Boolean          @default(true)
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime         @updatedAt @db.Timestamptz(3)
+
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([categoryId])
+  @@map("product_fields")
+}
+
+/// What a product is counted in (Pcs, Bal, Kg, …). Managed under Produk › Satuan.
+model Unit {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  name           String   @unique
+  /// When false, quantities in this unit must be whole numbers.
+  allowsFraction Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  products Product[]
+
+  @@map("units")
+}
+
 model Product {
-  id            String      @id @default(uuid(7)) @db.Uuid
-  sku           String      @unique
+  id            String   @id @default(uuid(7)) @db.Uuid
+  sku           String   @unique
   name          String
-  categoryId    String      @db.Uuid
-  unit          ProductUnit
+  categoryId    String   @db.Uuid
+  unitId        String   @db.Uuid
   /// Free text, e.g. "15 x 25 cm".
   size          String?
   /// Free text for whatever matters for this kind of goods, e.g. "Bahan HDPE, tebal 15 mikron".
   specification String?
+  /// Values of the custom product fields: { "<field id>": "text" | number }.
+  attributes    Json     @default("{}")
   description   String?
-  purchasePrice Decimal     @default(0) @db.Decimal(15, 2)
-  sellingPrice  Decimal     @default(0) @db.Decimal(15, 2)
-  minStock      Decimal     @default(0) @db.Decimal(15, 3)
+  purchasePrice Decimal  @default(0) @db.Decimal(15, 2)
+  sellingPrice  Decimal  @default(0) @db.Decimal(15, 2)
+  minStock      Decimal  @default(0) @db.Decimal(15, 3)
   /// Path in the public `product-photos` bucket.
   photoPath     String?
-  isActive      Boolean     @default(true)
-  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 
   category           Category            @relation(fields: [categoryId], references: [id])
+  unit               Unit                @relation(fields: [unitId], references: [id])
   stocks             Stock[]
   stockMovements     StockMovement[]
   preOrderItems      PreOrderItem[]
@@ -160,6 +198,7 @@ model Product {
   returnItems        ReturnItem[]
 
   @@index([categoryId])
+  @@index([unitId])
   @@index([name])
   @@map("products")
 }
@@ -255,19 +294,28 @@ model StockMovement {
 // Customers & suppliers
 // ---------------------------------------------------------------------------
 
-enum CustomerSegment {
-  retail
-  grosir
-  industri
-  horeka
-  lainnya
+/// Customer groups for tabs, filters and reports. Managed under Customer › Segmen.
+model CustomerSegment {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique
+  /// Badge colour: info, success, warning, danger or secondary.
+  color     String   @default("secondary")
+  /// Position in the customer tabs; new segments go last.
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  customers Customer[]
+
+  @@map("customer_segments")
 }
 
 model Customer {
-  id              String          @id @default(uuid(7)) @db.Uuid
-  code            String          @unique
+  id              String   @id @default(uuid(7)) @db.Uuid
+  code            String   @unique
   name            String
-  segment         CustomerSegment
+  segmentId       String   @db.Uuid
   contactName     String?
   phone           String?
   email           String?
@@ -275,22 +323,23 @@ model Customer {
   city            String?
   /// Indonesian tax ID (NPWP).
   npwp            String?
-  creditLimit     Decimal         @default(0) @db.Decimal(15, 2)
-  paymentTermDays Int             @default(0)
-  salesId         String?         @db.Uuid
-  isActive        Boolean         @default(true)
+  creditLimit     Decimal  @default(0) @db.Decimal(15, 2)
+  paymentTermDays Int      @default(0)
+  salesId         String?  @db.Uuid
+  isActive        Boolean  @default(true)
   notes           String?
-  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
 
-  sales       Profile?     @relation("CustomerSales", fields: [salesId], references: [id])
+  segment     CustomerSegment @relation(fields: [segmentId], references: [id])
+  sales       Profile?        @relation("CustomerSales", fields: [salesId], references: [id])
   preOrders   PreOrder[]
   salesOrders SalesOrder[]
   invoices    Invoice[]
   payments    Payment[]
   returns     Return[]
 
-  @@index([segment])
+  @@index([segmentId])
   @@index([salesId])
   @@index([name])
   @@map("customers")

@@ -13,9 +13,9 @@ import { SearchInput } from "@/components/ui/search-input";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess, hasPermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { productFilter } from "@/lib/list-filters";
+import { fieldParam, productFilter } from "@/lib/list-filters";
 import { type SearchParams, pageParam, pagination } from "@/lib/list-params";
-import { UNIT_LABELS, calculateMargin, isLowStock } from "@/lib/product";
+import { calculateMargin, isLowStock } from "@/lib/product";
 import { getCategoryOptions, getStockTotals } from "@/lib/queries/products";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 
@@ -51,7 +51,7 @@ async function HeaderActions() {
     <>
       <Link href="/produk/kategori" className="btn btn-secondary">
         <Tags aria-hidden />
-        {canEdit ? "Kelola kategori" : "Kategori"}
+        {canEdit ? "Kelola kategori & satuan" : "Kategori & satuan"}
       </Link>
       {canCreate ? (
         <Link href="/produk/baru" className="btn btn-primary">
@@ -69,7 +69,7 @@ async function ProductList({ searchParams }: { searchParams: Promise<SearchParam
 
   const params = await searchParams;
   const canExport = await hasPermission(user.role, "produk", "export");
-  const [categories, canSeeCost, { where, filtered }] = await Promise.all([
+  const [categories, canSeeCost, { where, filtered, choiceFields }] = await Promise.all([
     getCategoryOptions(),
     hasPermission(user.role, "produk", "edit"),
     productFilter(params),
@@ -111,6 +111,15 @@ async function ProductList({ searchParams }: { searchParams: Promise<SearchParam
             allLabel="Semua kategori"
             options={categories.map((c) => ({ value: c.id, label: c.name }))}
           />
+          {choiceFields.map((f) => (
+            <FilterSelect
+              key={f.id}
+              name={fieldParam(f.id)}
+              label={`Filter ${f.name.toLowerCase()}`}
+              allLabel={`Semua ${f.name.toLowerCase()}`}
+              options={f.options.map((o) => ({ value: o, label: o }))}
+            />
+          ))}
           <FilterSelect
             name="stok"
             label="Filter stok"
@@ -176,10 +185,7 @@ async function ProductList({ searchParams }: { searchParams: Promise<SearchParam
                     <td className="whitespace-nowrap text-muted">{p.category.name}</td>
                     <td className="text-right whitespace-nowrap tabular-nums">
                       {formatCurrency(p.sellingPrice)}
-                      <span className="text-xs text-muted">
-                        {" "}
-                        /{UNIT_LABELS[p.unit].toLowerCase()}
-                      </span>
+                      <span className="text-xs text-muted"> /{p.unit.name.toLowerCase()}</span>
                     </td>
                     {canSeeCost ? (
                       <td className="text-right whitespace-nowrap text-muted tabular-nums">

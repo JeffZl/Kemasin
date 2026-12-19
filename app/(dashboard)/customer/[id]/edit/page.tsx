@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { checkPageAccess } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getSalesOptions } from "@/lib/queries/customers";
+import { getSalesOptions, getSegmentOptions } from "@/lib/queries/customers";
 
 export const metadata: Metadata = { title: "Ubah customer" };
 
@@ -32,7 +32,10 @@ async function EditCustomer({ params }: { params: Promise<{ id: string }> }) {
   if (!z.uuid().safeParse(id).success) notFound();
   const customer = await db.customer.findUnique({ where: { id } });
   if (!customer) notFound();
-  const salesOptions = await getSalesOptions(customer.salesId);
+  const [salesOptions, segments] = await Promise.all([
+    getSalesOptions(customer.salesId),
+    getSegmentOptions(customer.segmentId),
+  ]);
 
   return (
     <>
@@ -44,11 +47,12 @@ async function EditCustomer({ params }: { params: Promise<{ id: string }> }) {
       <div className="card">
         <CustomerForm
           salesOptions={salesOptions}
+          segments={segments}
           customerId={id}
           cancelHref={`/customer/${id}`}
           initial={{
             name: customer.name,
-            segment: customer.segment,
+            segmentId: customer.segmentId,
             contactName: customer.contactName ?? "",
             phone: customer.phone ?? "",
             email: customer.email ?? "",
