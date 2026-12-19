@@ -10,10 +10,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <div className="w-full max-w-sm">
           <div className="mb-8 flex flex-col items-center gap-3 text-center">
             <span className="flex size-11 items-center justify-center rounded-xl bg-primary-600 text-lg font-bold text-white">
-              S
+              K
             </span>
             <div>
-              <p className="text-base font-semibold text-foreground">SJP</p>
+              <p className="text-base font-semibold text-foreground">Kemasin</p>
               <p className="text-sm text-muted">Sistem Manajemen Distributor Plastik</p>
             </div>
           </div>

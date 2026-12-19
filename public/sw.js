@@ -1,10 +1,10 @@
-// SJP service worker. It keeps the app installable and shows an offline page when there
+// Kemasin service worker. It keeps the app installable and shows an offline page when there
 // is no connection. Pages and data are never cached: they belong to the signed-in user
 // and must always be fresh. Only Next.js build files (named by content hash, so they
 // never change) and the app icons are cached.
 
 const VERSION = "v1";
-const CACHE = `sjp-${VERSION}`;
+const CACHE = `kemasin-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png"];
 

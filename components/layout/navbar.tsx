@@ -26,7 +26,7 @@ export function Navbar({ shell, onOpenMenu }: NavbarProps) {
         <Menu className="size-5!" />
       </button>
 
-      <span className="text-sm font-semibold text-foreground lg:hidden">SJP</span>
+      <span className="text-sm font-semibold text-foreground lg:hidden">Kemasin</span>
 
       <div className="ml-auto flex items-center gap-3">
         <InstallButton />

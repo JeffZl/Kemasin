@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "SJP — Distributor Plastik",
-    short_name: "SJP",
+    name: "Kemasin — Distributor Plastik",
+    short_name: "Kemasin",
     description: "Sistem manajemen distributor plastik.",
     lang: "id",
     start_url: "/dashboard",

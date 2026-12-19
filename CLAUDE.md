@@ -1,4 +1,4 @@
-# SJP - Sistem Manajemen Distributor Plastik
+# Kemasin - Sistem Manajemen Distributor Plastik
 
 ## Deskripsi
 

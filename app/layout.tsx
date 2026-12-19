@@ -17,12 +17,12 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "SJP — Distributor Plastik",
-    template: "%s · SJP",
+    default: "Kemasin — Distributor Plastik",
+    template: "%s · Kemasin",
   },
   description: "Sistem manajemen distributor plastik.",
-  applicationName: "SJP",
-  appleWebApp: { capable: true, title: "SJP", statusBarStyle: "default" },
+  applicationName: "Kemasin",
+  appleWebApp: { capable: true, title: "Kemasin", statusBarStyle: "default" },
 };
 
 // Browser and installed-app title bar, matching the light and dark surfaces.

@@ -39,11 +39,10 @@ export function Sidebar({ shell, open, onClose }: SidebarProps) {
         <div className="flex h-16 shrink-0 items-center justify-between px-4 lg:collapsed:justify-center lg:collapsed:px-0">
           <Link href="/dashboard" className="flex items-center gap-2.5" onClick={onClose}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-sm font-bold text-white">
-              S
+              K
             </span>
             <span className="flex flex-col leading-tight lg:collapsed:hidden">
-              <span className="text-sm font-semibold text-foreground">SJP</span>
-              <span className="text-xs text-muted">Distributor Plastik</span>
+              <span className="text-sm font-semibold text-foreground">Kemasin</span>
             </span>
           </Link>
           <button
