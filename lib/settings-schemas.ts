@@ -11,7 +11,7 @@ export const taxSettingSchema = z.object({
 });
 
 export const companySettingSchema = z.object({
-  name: z.string().catch("SJP Distributor Plastik"),
+  name: z.string().catch("Nama Perusahaan"),
   address: z.string().catch(""),
   phone: z.string().catch(""),
   email: z.string().catch(""),

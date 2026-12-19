@@ -53,7 +53,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Produk",
         href: "/produk",
         icon: Package,
-        description: "Daftar produk plastik, harga, dan margin.",
+        description: "Daftar produk, harga, dan margin.",
       },
       {
         module: "customer",

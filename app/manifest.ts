@@ -4,9 +4,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Kemasin — Distributor Plastik",
+    name: "Kemasin — Manajemen Distribusi",
     short_name: "Kemasin",
-    description: "Sistem manajemen distributor plastik.",
+    description: "Sistem manajemen distribusi: stok, penjualan, pembelian, dan piutang.",
     lang: "id",
     start_url: "/dashboard",
     scope: "/",

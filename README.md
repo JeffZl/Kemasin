@@ -1,6 +1,6 @@
-# Kemasin — Sistem Manajemen Distributor Plastik
+# Kemasin — Sistem Manajemen Distribusi
 
-Web app for a plastics distributor in Indonesia: products, multi-warehouse stock, preorders, sales, purchasing, deliveries, invoices, payments, receivables, returns and reports.
+Web app for distributors and wholesalers in Indonesia: products, multi-warehouse stock, preorders, sales, purchasing, deliveries, invoices, payments, receivables, returns and reports.
 
 ## Tech stack
 

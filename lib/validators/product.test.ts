@@ -6,9 +6,8 @@ const valid = {
   name: "Kresek Hitam 24",
   categoryId: "0193f0a0-0000-7000-8000-000000000001",
   unit: "pack",
-  material: "",
   size: "",
-  thickness: "",
+  specification: "",
   description: "",
   purchasePrice: "8500",
   sellingPrice: "10000.50",
@@ -20,9 +19,8 @@ describe("productSchema", () => {
     const r = productSchema.parse(valid);
     expect(r).toMatchObject({
       sku: "KRS-HTM-24",
-      material: null,
       size: null,
-      thickness: null,
+      specification: null,
       description: null,
       purchasePrice: "8500",
       sellingPrice: "10000.5",
@@ -36,7 +34,7 @@ describe("productSchema", () => {
       sellingPrice: "1.000,5",
       purchasePrice: "100.123",
       minStock: "-1",
-      thickness: "0",
+      specification: "x".repeat(151),
     });
     expect(r.success).toBe(false);
     const fields = Object.fromEntries(r.error!.issues.map((i) => [i.path[0], i.message]));
@@ -45,7 +43,7 @@ describe("productSchema", () => {
       sellingPrice: "Harga jual harus berupa angka.",
       purchasePrice: "Harga beli maksimal 2 angka di belakang koma.",
       minStock: "Stok minimum harus berupa angka.",
-      thickness: "Ketebalan harus lebih dari 0.",
+      specification: "Spesifikasi maksimal 150 karakter.",
     });
   });
 

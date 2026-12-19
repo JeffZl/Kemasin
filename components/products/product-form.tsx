@@ -7,13 +7,7 @@ import { createProductAction, updateProductAction } from "@/app/actions/products
 import { FormMessage, SubmitButton } from "@/components/ui/form";
 import { Field, FormSection, bindField } from "@/components/ui/form-field";
 import { type ActionState, IDLE } from "@/lib/action-state";
-import {
-  MATERIALS,
-  MATERIAL_LABELS,
-  PRODUCT_UNITS,
-  UNIT_LABELS,
-  calculateMargin,
-} from "@/lib/product";
+import { PRODUCT_UNITS, UNIT_LABELS, calculateMargin } from "@/lib/product";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { PRODUCT_FIELDS } from "@/lib/validators/product";
 
@@ -24,9 +18,8 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   name: "",
   categoryId: "",
   unit: "",
-  material: "",
   size: "",
-  thickness: "",
+  specification: "",
   description: "",
   purchasePrice: "",
   sellingPrice: "",
@@ -63,7 +56,7 @@ export function ProductForm({ categories, productId, initial = EMPTY_PRODUCT, ca
 
       <FormSection title="Informasi produk">
         <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
-          <Field label="SKU" field="sku" state={state} hint="Kode unik, mis. KRS-HTM-24.">
+          <Field label="SKU" field="sku" state={state} hint="Kode unik, mis. BRG-001.">
             <input {...input("sku")} autoCapitalize="characters" className="form-input uppercase" />
           </Field>
           <Field label="Nama produk" field="name" state={state}>
@@ -91,25 +84,25 @@ export function ProductForm({ categories, productId, initial = EMPTY_PRODUCT, ca
               ))}
             </select>
           </Field>
-          <Field label="Bahan" field="material" state={state} optional>
-            <select {...input("material")}>
-              <option value="">-</option>
-              {MATERIALS.map((m) => (
-                <option key={m} value={m}>
-                  {MATERIAL_LABELS[m]}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Ukuran" field="size" state={state} optional hint="Mis. 15 x 25 cm.">
+          <Field
+            label="Ukuran"
+            field="size"
+            state={state}
+            optional
+            hint="Mis. 15 x 25 cm, 1 liter."
+          >
             <input {...input("size")} />
           </Field>
-          <Field label="Ketebalan (mikron)" field="thickness" state={state} optional>
-            <input {...input("thickness")} type="number" inputMode="decimal" min="0" step="0.01" />
-          </Field>
         </div>
+        <Field
+          label="Spesifikasi"
+          field="specification"
+          state={state}
+          optional
+          hint="Detail yang penting untuk barang ini, mis. bahan, warna, merek, atau ketebalan."
+        >
+          <input {...input("specification")} />
+        </Field>
         <Field label="Deskripsi" field="description" state={state} optional>
           <textarea {...input("description")} rows={3} />
         </Field>
